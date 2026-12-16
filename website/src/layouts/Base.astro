@@ -1,4 +1,5 @@
 ---
+import { createHash } from 'node:crypto';
 import '@fontsource-variable/source-serif-4';
 import '@fontsource-variable/source-serif-4/wght-italic.css';
 import '@fontsource/ibm-plex-mono/400.css';
@@ -6,6 +7,7 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import '../styles/global.css';
 import { markdownPathFor } from '../lib/markdown.ts';
+import logoSvg from '../../public/favicon.svg?raw';
 import { CHANGELOG_URL, CONTRIBUTING_URL, ISSUES_URL, NAV, REPO_URL, SITE_URL, STATUS_LABEL, VERSION, VERSION_LABEL } from '../lib/site.ts';
 
 interface Props {
@@ -20,6 +22,10 @@ const path = Astro.url.pathname;
 const canonical = new URL(path, SITE_URL).href;
 const fullTitle = path === '/' ? title : `${title} · FundSpec`;
 const markdown = noindex ? undefined : markdownPathFor(path);
+// The logo files keep their plain names, so browsers and the CDN cache them
+// for hours. A version taken from the drawing itself is added to each URL the
+// pages use, so a redrawn logo shows up at once.
+const logoVersion = createHash('sha256').update(logoSvg).digest('hex').slice(0, 8);
 const isCurrent = (href: string) => path === href || path.startsWith(href);
 ---
 
@@ -31,17 +37,17 @@ const isCurrent = (href: string) => path === href || path.startsWith(href);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={`/favicon.svg?v=${logoVersion}`} type="image/svg+xml" />
     <meta name="theme-color" content="#f7f3ea" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FundSpec" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     {!noindex && <meta property="og:url" content={canonical} />}
-    <meta property="og:image" content={`${SITE_URL}/logo.png`} />
+    <meta property="og:image" content={`${SITE_URL}/logo.png?v=${logoVersion}`} />
     <meta property="og:image:alt" content="FundSpec logo: a pixel-art tree bearing three gold coins" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:image" content={`${SITE_URL}/logo.png`} />
+    <meta name="twitter:image" content={`${SITE_URL}/logo.png?v=${logoVersion}`} />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     {markdown && <link rel="alternate" type="text/markdown" href={markdown} title="This page as Markdown" />}
@@ -52,7 +58,7 @@ const isCurrent = (href: string) => path === href || path.startsWith(href);
     <header class="site-header">
       <div class="wrap">
         <a class="wordmark" href="/" aria-label={`FundSpec, version ${VERSION}, home`}>
-          <img src="/favicon.svg" alt="" width="28" height="28" />
+          <img src={`/favicon.svg?v=${logoVersion}`} alt="" width="28" height="28" />
           <span>FundSpec</span>
           <span class="version">v{VERSION}</span>
         </a>

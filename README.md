@@ -1,3 +1,5 @@
+<img src="website/public/logo.png" alt="FundSpec logo: a pixel-art tree bearing three gold coins" width="96" height="96">
+
 # FundSpec
 
 **FundSpec v0.1 • Draft for public comment**
@@ -61,6 +63,7 @@ examples/invalid/         profiles that are broken on purpose
 validator/                reference validator and matcher (TypeScript)
 website/                  the fundspec.org static site (Astro)
 scripts/check-dist.mjs    checks the built site: routes, links, JSON
+scripts/make-logo.mjs     draws the logo as favicon.svg and logo.png
 ```
 
 The site is generated from the files above. The rendered specification, the

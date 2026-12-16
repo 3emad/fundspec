@@ -58,6 +58,7 @@ const required = [
   'robots.txt',
   'sitemap.xml',
   'favicon.svg',
+  'logo.png',
   '_headers',
   ...exampleNames.map((name) => `examples/${name}`),
   ...invalidNames.map((name) => `examples/invalid/${name}`),

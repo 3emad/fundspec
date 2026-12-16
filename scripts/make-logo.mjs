@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+/**
+ * Draws the FundSpec logo, a pixel tree bearing gold coins, on a 24x24 grid
+ * and writes it as an SVG (favicon and header logo) and a PNG (for GitHub,
+ * social cards and anywhere an SVG is not accepted).
+ *
+ *   node scripts/make-logo.mjs            write website/public/favicon.svg and logo.png
+ *   node scripts/make-logo.mjs <dir> v1   write a named variant somewhere else
+ *
+ * No dependencies: the PNG is encoded here with node:zlib.
+ */
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
+
+const N = 24;
+const GREEN = '#1d6b47';
+const DEEP = '#134a31';
+const INK = '#17201b';
+const GOLD = '#f2b632';
+const GOLD_DEEP = '#b67d12';
+
+const blank = () => Array.from({ length: N }, () => Array(N).fill(null));
+const rows = (grid, colour, spans) => {
+  for (const [row, from, to] of spans) for (let col = from; col <= to; col += 1) grid[row][col] = colour;
+};
+/** A coin: a square of the given size with its corners cut when it is 4 or larger. */
+const coin = (grid, row, col, size) => {
+  for (let r = 0; r < size; r += 1)
+    for (let c = 0; c < size; c += 1) {
+      const corner = (r === 0 || r === size - 1) && (c === 0 || c === size - 1);
+      if (!(size >= 4 && corner)) grid[row + r][col + c] = GOLD;
+    }
+};
+
+const VARIANTS = {
+  // First pass: a cut-paper silhouette. Jagged, asymmetric, coins scattered, one falling.
+  v1() {
+    const g = blank();
+    rows(g, GREEN, [[1, 9, 13], [2, 6, 15], [3, 5, 17], [4, 3, 18], [5, 4, 20], [6, 2, 20], [7, 1, 21], [8, 2, 22], [9, 1, 21], [10, 3, 22], [11, 2, 20], [12, 4, 21], [13, 5, 18], [14, 8, 16]]);
+    rows(g, INK, [[14, 11, 13], [15, 11, 13], [16, 11, 13], [17, 11, 13], [18, 11, 13], [19, 11, 13], [20, 10, 14], [21, 10, 14], [22, 9, 15]]);
+    coin(g, 3, 8, 3); coin(g, 5, 14, 3); coin(g, 8, 4, 3); coin(g, 9, 17, 3); coin(g, 10, 10, 2); coin(g, 18, 17, 2);
+    return g;
+  },
+  // Second pass: one symmetrical mass, two greens plus gold, three coins.
+  // The 4x4 coins with cut corners read as crosses, not coins.
+  v2() {
+    const g = blank();
+    const half = { 1: 4, 2: 6, 3: 8, 4: 9, 5: 10, 6: 10, 7: 11, 8: 11, 9: 11, 10: 11, 11: 10, 12: 10, 13: 9, 14: 7 };
+    for (const [row, h] of Object.entries(half)) rows(g, GREEN, [[Number(row), 12 - h, 11 + h]]);
+    rows(g, DEEP, [[15, 10, 13], [16, 10, 13], [17, 10, 13], [18, 10, 13], [19, 10, 13], [20, 10, 13], [21, 9, 14], [22, 7, 16]]);
+    coin(g, 3, 10, 4); coin(g, 8, 4, 4); coin(g, 8, 16, 4);
+    return g;
+  },
+  // Final: the art is 23 cells wide so that 5x5 coins, which are round on a
+  // pixel grid, sit on the centre line. Each coin carries a slot so it reads
+  // as a coin and not as fruit. The drawing is shifted half a cell when it is
+  // written out, to centre it in the 24-cell frame.
+  v3() {
+    const g = blank();
+    const half = { 1: 4, 2: 6, 3: 8, 4: 9, 5: 10, 6: 10, 7: 11, 8: 11, 9: 11, 10: 11, 11: 10, 12: 10, 13: 9, 14: 7 };
+    for (const [row, h] of Object.entries(half)) rows(g, GREEN, [[Number(row), 12 - h, 12 + h]]);
+    rows(g, DEEP, [[15, 10, 14], [16, 10, 14], [17, 10, 14], [18, 10, 14], [19, 10, 14], [20, 10, 14], [21, 9, 15], [22, 7, 17]]);
+    for (const [row, col] of [[2, 10], [8, 4], [8, 16]]) {
+      coin(g, row, col, 5);
+      rows(g, GOLD_DEEP, [[row + 1, col + 2, col + 2], [row + 2, col + 2, col + 2], [row + 3, col + 2, col + 2]]);
+    }
+    return g;
+  },
+};
+
+/** Variants drawn on cells 1 to 23 are shifted left by half a cell to centre them. */
+const HALF_CELL_SHIFT = new Set(['v3']);
+
+function toSvg(grid, shift) {
+  const paths = new Map();
+  grid.forEach((row, y) => {
+    let x = 0;
+    while (x < N) {
+      const colour = row[x];
+      if (!colour) { x += 1; continue; }
+      const start = x;
+      while (x < N && row[x] === colour) x += 1;
+      paths.set(colour, `${paths.get(colour) ?? ''}M${start} ${y}h${x - start}v1h-${x - start}z`);
+    }
+  });
+  const body = [...paths].map(([colour, d]) => `<path fill="${colour}" d="${d}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${shift ? 0.5 : 0} 0 ${N} ${N}" shape-rendering="crispEdges"><title>FundSpec</title>${body}</svg>\n`;
+}
+
+const crcTable = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc = (buffer) => {
+  let c = 0xffffffff;
+  for (const byte of buffer) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+const chunk = (type, data) => {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, 'ascii');
+  const tail = Buffer.alloc(4);
+  tail.writeUInt32BE(crc(Buffer.concat([head.subarray(4), data])), 0);
+  return Buffer.concat([head, data, tail]);
+};
+
+/** An RGBA PNG: each grid cell is `scale` pixels, with a transparent margin. */
+function toPng(grid, scale, margin, shift) {
+  const size = N * scale + margin * 2;
+  const dx = shift ? Math.floor(scale / 2) : 0;
+  const raw = Buffer.alloc((size * 4 + 1) * size);
+  for (let y = 0; y < size; y += 1) {
+    const line = y * (size * 4 + 1);
+    for (let x = 0; x < size; x += 1) {
+      const colour = grid[Math.floor((y - margin) / scale)]?.[Math.floor((x - margin + dx) / scale)];
+      if (!colour || x - margin + dx < 0 || y < margin) continue;
+      const at = line + 1 + x * 4;
+      raw[at] = parseInt(colour.slice(1, 3), 16);
+      raw[at + 1] = parseInt(colour.slice(3, 5), 16);
+      raw[at + 2] = parseInt(colour.slice(5, 7), 16);
+      raw[at + 3] = 255;
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const FINAL = 'v3';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const [outDir, variant = FINAL] = process.argv.slice(2);
+const grid = VARIANTS[variant]();
+const shift = HALF_CELL_SHIFT.has(variant);
+if (outDir) {
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, `${variant}.svg`), toSvg(grid, shift));
+  writeFileSync(join(outDir, `${variant}.png`), toPng(grid, 20, 16, shift));
+  writeFileSync(join(outDir, `${variant}-16.png`), toPng(grid, 1, 0, false));
+} else {
+  writeFileSync(join(root, 'website/public/favicon.svg'), toSvg(grid, shift));
+  writeFileSync(join(root, 'website/public/logo.png'), toPng(grid, 20, 16, shift));
+}
+console.log(grid.map((row) => row.map((c) => ({ [GREEN]: '#', [DEEP]: '%', [INK]: '|', [GOLD]: 'o', [GOLD_DEEP]: 'i' })[c] ?? '.').join('')).join('\n'));

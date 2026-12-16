@@ -38,7 +38,10 @@ const isCurrent = (href: string) => path === href || path.startsWith(href);
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={`${SITE_URL}/logo.png`} />
+    <meta property="og:image:alt" content="FundSpec logo: a pixel-art tree bearing three gold coins" />
     <meta name="twitter:card" content="summary" />
+    <meta name="twitter:image" content={`${SITE_URL}/logo.png`} />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     {markdown && <link rel="alternate" type="text/markdown" href={markdown} title="This page as Markdown" />}

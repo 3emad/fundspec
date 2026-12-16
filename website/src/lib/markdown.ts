@@ -6,6 +6,7 @@
  */
 
 import {
+  BUSINESS_MODELS,
   DEAL_TYPES,
   INBOUND_POLICIES,
   INVESTOR_TYPES,
@@ -150,15 +151,17 @@ function generator(): string {
 | \`stages\` | \`"any"\`, or a non-empty list from ${code(STAGES)}. |
 | \`sectors\` | \`"any"\`, or a non-empty list of lowercase slugs. Recommended: ${code(RECOMMENDED_SECTORS)}. Other slugs are allowed. |
 | \`geography\` | \`"any"\`, or a non-empty list of ISO 3166-1 alpha-2 country codes and UN M49 region codes (${regions}). Where the companies are headquartered. |
+| \`business_models\` | \`"any"\`, or a non-empty list from ${code(BUSINESS_MODELS)}. Who the companies sell to. |
 | \`deal_types\` | \`"any"\`, or a non-empty list from ${code(DEAL_TYPES)}. An ordinary venture round is \`minority\`. |
 | \`check\` | \`{ "currency", "min", "max" }\`: one initial investment in whole units of an ISO 4217 currency, bounds inclusive. \`currency\` plus at least one bound. Not the size of the round. |
 | \`revenue\` | \`{ "currency", "min", "max" }\`: the annual revenue of the companies backed, in whole units of an ISO 4217 currency, bounds inclusive. Revenue, not profit. |
+| \`ebitda\` | \`{ "currency", "min", "max" }\`: the annual EBITDA of the companies backed, shaped like \`revenue\`. Amounts may be negative. |
 | \`thesis\` | Plain text, up to 2,000 characters. |
 | \`exclusions\` | A list of plain-text exclusions. An empty list states there are none. |
 | \`inbound\` | \`{ "policy", "apply_url", "notes" }\`. \`policy\` is one of ${code(INBOUND_POLICIES)}. \`apply_url\` is HTTPS. |
 | \`extensions\` | Data outside the specification, keyed by a domain the author controls. |
 
-Leaving an optional member out means "not stated". That is different from \`"any"\`, which states there is no restriction. Empty lists are invalid for \`stages\`, \`sectors\`, \`geography\` and \`deal_types\`.
+Leaving an optional member out means "not stated". That is different from \`"any"\`, which states there is no restriction. Empty lists are invalid for \`stages\`, \`sectors\`, \`geography\`, \`business_models\` and \`deal_types\`.
 
 ## A minimal profile
 
@@ -192,7 +195,7 @@ function validator(): string {
 2. **Version.** \`fundspec\` must be the string \`"0.1"\`. Any other version is refused before anything else is checked.
 3. **Schema.** The document must satisfy the [v0.1 JSON Schema](${SITE_URL}/schema/v0.1.json) (JSON Schema 2020-12, with the \`date\` and \`uri\` formats enforced).
 4. **Semantic rules**, which the schema cannot express:
-   - S1: in \`check\` and in \`revenue\`, if both are present, \`min\` must not be greater than \`max\`.
+   - S1: in \`check\`, \`revenue\` and \`ebitda\`, if both are present, \`min\` must not be greater than \`max\`.
    - S2: \`last_reviewed\` must not be later than the current date (one day of tolerance for time zones).
    - S3: \`website\` must not contain user information, a query or a fragment; \`inbound.apply_url\` must not contain user information.
    - S4: the profile must not exceed 65,536 bytes as served.

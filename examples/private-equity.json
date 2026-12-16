@@ -16,6 +16,9 @@
   "geography": [
     "021"
   ],
+  "business_models": [
+    "b2b"
+  ],
   "deal_types": [
     "majority",
     "buyout"
@@ -30,9 +33,13 @@
     "min": 10000000,
     "max": 150000000
   },
-  "thesis": "We buy profitable, owner-run businesses in North America and back the existing management team. We do not invest in startups or in companies that are not yet profitable.",
+  "ebitda": {
+    "currency": "USD",
+    "min": 2000000,
+    "max": 25000000
+  },
+  "thesis": "We buy profitable, owner-run businesses in North America that sell to other businesses, and back the existing management team. We do not invest in startups.",
   "exclusions": [
-    "Pre-revenue companies",
     "Turnarounds"
   ],
   "inbound": {

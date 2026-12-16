@@ -14,7 +14,17 @@
 
 import { geographyName, isKnownCountry, isRegionCode, regionContains } from './regions.ts';
 import { daysBetween, todayUTC } from './dates.ts';
-import { DEAL_TYPE_LABELS, RECOMMENDED_SECTORS, STAGE_LABELS, STALE_AFTER_DAYS, type DealType, type Profile, type Stage } from './vocab.ts';
+import {
+  BUSINESS_MODEL_LABELS,
+  DEAL_TYPE_LABELS,
+  RECOMMENDED_SECTORS,
+  STAGE_LABELS,
+  STALE_AFTER_DAYS,
+  type BusinessModel,
+  type DealType,
+  type Profile,
+  type Stage,
+} from './vocab.ts';
 
 export type Outcome = 'match' | 'conflict' | 'confirm';
 
@@ -34,6 +44,10 @@ export interface FounderQuery {
   dealType?: DealType;
   /** The company's annual revenue, in whole currency units. Omit to skip the comparison. */
   revenue?: { amount: number; currency: string };
+  /** The company's annual EBITDA, in whole currency units. May be negative. Omit to skip the comparison. */
+  ebitda?: { amount: number; currency: string };
+  /** Who the company sells to. Omit to skip the comparison. */
+  businessModel?: BusinessModel;
   /** Today's date as YYYY-MM-DD. Defaults to the current UTC date. */
   today?: string;
 }
@@ -46,7 +60,7 @@ export interface Evidence {
 }
 
 export interface Finding {
-  criterion: 'status' | 'stage' | 'sector' | 'geography' | 'deal' | 'check' | 'revenue' | 'exclusions' | 'freshness';
+  criterion: 'status' | 'stage' | 'sector' | 'geography' | 'model' | 'deal' | 'check' | 'revenue' | 'ebitda' | 'exclusions' | 'freshness';
   label: string;
   outcome: Outcome;
   summary: string;
@@ -213,45 +227,69 @@ function dealFinding(profile: Profile, query: FounderQuery): Finding | undefined
   return { ...base, outcome: 'conflict', summary: `${wanted} is not one of the published kinds of deal.` };
 }
 
-function revenueFinding(profile: Profile, query: FounderQuery): Finding | undefined {
-  if (query.revenue === undefined) return undefined;
-  const base = { criterion: 'revenue' as const, label: 'Annual revenue' };
-  const { revenue } = profile;
-  if (revenue === undefined) {
-    return { ...base, outcome: 'confirm', summary: 'The profile does not state a revenue range.', evidence: [{ path: 'revenue', value: undefined }] };
+/** Compare one of the company's annual figures with a published range. */
+function figureFinding(
+  profile: Profile,
+  member: 'revenue' | 'ebitda',
+  label: string,
+  noun: string,
+  stated: { amount: number; currency: string } | undefined,
+): Finding | undefined {
+  if (stated === undefined) return undefined;
+  const base = { criterion: member, label };
+  const range = profile[member];
+  if (range === undefined) {
+    return { ...base, outcome: 'confirm', summary: `The profile does not state ${noun === 'EBITDA' ? 'an' : 'a'} ${noun === 'EBITDA' ? noun : noun.toLowerCase()} range.`, evidence: [{ path: member, value: undefined }] };
   }
-  const evidence: Evidence[] = [{ path: 'revenue.currency', value: revenue.currency }];
-  if (revenue.min !== undefined) evidence.push({ path: 'revenue.min', value: revenue.min });
-  if (revenue.max !== undefined) evidence.push({ path: 'revenue.max', value: revenue.max });
+  const evidence: Evidence[] = [{ path: `${member}.currency`, value: range.currency }];
+  if (range.min !== undefined) evidence.push({ path: `${member}.min`, value: range.min });
+  if (range.max !== undefined) evidence.push({ path: `${member}.max`, value: range.max });
 
-  const { amount, currency } = query.revenue;
-  if (currency !== revenue.currency) {
+  const { amount, currency } = stated;
+  if (currency !== range.currency) {
     return {
       ...base,
       outcome: 'confirm',
-      summary: `The published range is in ${revenue.currency} and the company's revenue is in ${currency}. FundSpec does not define a conversion, so compare at a dated exchange rate and confirm.`,
+      summary: `The published range is in ${range.currency} and the company's ${noun === 'EBITDA' ? noun : noun.toLowerCase()} is in ${currency}. FundSpec does not define a conversion, so compare at a dated exchange rate and confirm.`,
       evidence,
     };
   }
-  const stated = money(amount, currency);
-  if (revenue.min !== undefined && amount < revenue.min) {
-    return { ...base, outcome: 'conflict', summary: `Revenue of ${stated} is below the published minimum of ${money(revenue.min, currency)}.`, evidence };
+  const figure = `${noun} of ${money(amount, currency)}`;
+  if (range.min !== undefined && amount < range.min) {
+    return { ...base, outcome: 'conflict', summary: `${figure} is below the published minimum of ${money(range.min, currency)}.`, evidence };
   }
-  if (revenue.max !== undefined && amount > revenue.max) {
-    return { ...base, outcome: 'conflict', summary: `Revenue of ${stated} is above the published maximum of ${money(revenue.max, currency)}.`, evidence };
+  if (range.max !== undefined && amount > range.max) {
+    return { ...base, outcome: 'conflict', summary: `${figure} is above the published maximum of ${money(range.max, currency)}.`, evidence };
   }
-  if (revenue.min !== undefined && revenue.max !== undefined) {
+  if (range.min !== undefined && range.max !== undefined) {
     return {
       ...base,
       outcome: 'match',
-      summary: `Revenue of ${stated} is within the published range of ${money(revenue.min, currency)} to ${money(revenue.max, currency)}, bounds included.`,
+      summary: `${figure} is within the published range of ${money(range.min, currency)} to ${money(range.max, currency)}, bounds included.`,
       evidence,
     };
   }
-  if (revenue.min !== undefined) {
-    return { ...base, outcome: 'match', summary: `Revenue of ${stated} meets the published minimum of ${money(revenue.min, currency)}. No maximum is published.`, evidence };
+  if (range.min !== undefined) {
+    return { ...base, outcome: 'match', summary: `${figure} meets the published minimum of ${money(range.min, currency)}. No maximum is published.`, evidence };
   }
-  return { ...base, outcome: 'match', summary: `Revenue of ${stated} is within the published maximum of ${money(revenue.max!, currency)}. No minimum is published.`, evidence };
+  return { ...base, outcome: 'match', summary: `${figure} is within the published maximum of ${money(range.max!, currency)}. No minimum is published.`, evidence };
+}
+
+function businessModelFinding(profile: Profile, query: FounderQuery): Finding | undefined {
+  if (query.businessModel === undefined) return undefined;
+  const evidence = [{ path: 'business_models', value: profile.business_models }];
+  const base = { criterion: 'model' as const, label: 'Business model', evidence };
+  const wanted = BUSINESS_MODEL_LABELS[query.businessModel];
+  if (profile.business_models === undefined) {
+    return { ...base, outcome: 'confirm', summary: 'The profile does not state which business models the investor backs.' };
+  }
+  if (profile.business_models === 'any') {
+    return { ...base, outcome: 'match', summary: 'The investor states that it backs any business model.' };
+  }
+  if (profile.business_models.includes(query.businessModel)) {
+    return { ...base, outcome: 'match', summary: `"${wanted}" is one of the published business models.` };
+  }
+  return { ...base, outcome: 'conflict', summary: `"${wanted}" is not one of the published business models.` };
 }
 
 function exclusionsFinding(profile: Profile): Finding {
@@ -319,9 +357,11 @@ export function matchProfile(profile: Profile, query: FounderQuery): MatchReport
     stageFinding(profile, query),
     sectorFinding(profile, query),
     geographyFinding(profile, query),
+    businessModelFinding(profile, query),
     dealFinding(profile, query),
     checkFinding(profile, query),
-    revenueFinding(profile, query),
+    figureFinding(profile, 'revenue', 'Annual revenue', 'Revenue', query.revenue),
+    figureFinding(profile, 'ebitda', 'Annual EBITDA', 'EBITDA', query.ebitda),
     exclusionsFinding(profile),
     freshnessFinding(profile, query.today ?? todayUTC()),
   ].filter((finding): finding is Finding => finding !== undefined);

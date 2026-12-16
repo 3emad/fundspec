@@ -206,4 +206,28 @@ describe('deal types and revenue', () => {
     expect(report.findings.find((finding) => finding.criterion === 'check')?.outcome).toBe('conflict');
     expect(report.findings.find((finding) => finding.criterion === 'revenue')?.outcome).toBe('match');
   });
+
+  it('compares EBITDA, including a loss, with inclusive bounds', () => {
+    const at = (amount: number) => find({ ...owner, ebitda: { amount, currency: 'USD' } }, 'ebitda');
+    expect(at(2000000)?.outcome).toBe('match');
+    expect(at(25000000)?.outcome).toBe('match');
+    expect(at(1999999)?.outcome).toBe('conflict');
+    expect(at(-500000)).toMatchObject({ outcome: 'conflict', summary: 'EBITDA of USD -500,000 is below the published minimum of USD 2,000,000.' });
+    expect(at(5000000)?.evidence.map((item) => item.path)).toEqual(['ebitda.currency', 'ebitda.min', 'ebitda.max']);
+    expect(find(owner, 'ebitda')).toBeUndefined();
+  });
+
+  it('needs confirmation when no EBITDA range is published', () => {
+    const office = readJson<Profile>('examples/family-office.json');
+    expect(find({ ...owner, ebitda: { amount: 1, currency: 'EUR' } }, 'ebitda', office)).toMatchObject({ outcome: 'confirm', summary: 'The profile does not state an EBITDA range.' });
+  });
+
+  it('matches and conflicts on the business model', () => {
+    expect(find({ ...owner, businessModel: 'b2b' }, 'model')).toMatchObject({ outcome: 'match', evidence: [{ path: 'business_models', value: ['b2b'] }] });
+    expect(find({ ...owner, businessModel: 'b2c' }, 'model')?.outcome).toBe('conflict');
+    expect(find(owner, 'model')).toBeUndefined();
+    const { business_models: _omitted, ...unstated } = pe;
+    expect(find({ ...owner, businessModel: 'b2c' }, 'model', unstated)?.outcome).toBe('confirm');
+    expect(find({ ...owner, businessModel: 'b2c' }, 'model', { ...pe, business_models: 'any' })?.outcome).toBe('match');
+  });
 });

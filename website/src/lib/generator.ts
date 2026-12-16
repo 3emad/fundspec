@@ -5,6 +5,7 @@
  */
 
 import {
+  BUSINESS_MODELS,
   DEAL_TYPES,
   INBOUND_POLICIES,
   INVESTOR_TYPES,
@@ -35,6 +36,8 @@ export interface FormState {
   regions: string[];
   /** Country codes as typed, separated by commas or spaces. */
   countries: string;
+  businessModelsMode: CriterionMode;
+  businessModels: string[];
   dealTypesMode: CriterionMode;
   dealTypes: string[];
   checkCurrency: string;
@@ -43,6 +46,9 @@ export interface FormState {
   revenueCurrency: string;
   revenueMin: string;
   revenueMax: string;
+  ebitdaCurrency: string;
+  ebitdaMin: string;
+  ebitdaMax: string;
   thesis: string;
   exclusionsMode: ExclusionsMode;
   /** One exclusion per line. */
@@ -70,6 +76,8 @@ export function emptyState(today: string): FormState {
     geographyMode: 'unstated',
     regions: [],
     countries: '',
+    businessModelsMode: 'unstated',
+    businessModels: [],
     dealTypesMode: 'unstated',
     dealTypes: [],
     checkCurrency: 'USD',
@@ -78,6 +86,9 @@ export function emptyState(today: string): FormState {
     revenueCurrency: 'USD',
     revenueMin: '',
     revenueMax: '',
+    ebitdaCurrency: 'USD',
+    ebitdaMin: '',
+    ebitdaMax: '',
     thesis: '',
     exclusionsMode: 'unstated',
     exclusions: '',
@@ -99,19 +110,19 @@ export function slugify(text: string): string {
 }
 
 /**
- * Read an amount as typed. Accepts digits with optional separators and the
- * suffixes k and m ("250k", "1.5m"). Anything else is returned unchanged so
+ * Read an amount as typed. Accepts digits with optional separators, the
+ * suffixes k and m ("250k", "1.5m") and a leading minus sign. Anything else is returned unchanged so
  * that validation can point at it.
  */
 export function parseAmount(text: string): number | string | undefined {
   const trimmed = text.trim();
   if (trimmed === '') return undefined;
   const compact = trimmed.replace(/[,_\s]/g, '');
-  if (/^\d+$/.test(compact)) {
-    const value = Number(compact);
+  if (/^-?\d+$/.test(compact)) {
+    const value = Number(compact) + 0; // "-0" is zero, not negative zero
     return Number.isSafeInteger(value) ? value : trimmed;
   }
-  const suffixed = /^(\d+(?:\.\d+)?)([km])$/i.exec(compact);
+  const suffixed = /^(-?\d+(?:\.\d+)?)([km])$/i.exec(compact);
   if (suffixed) {
     const value = Number(suffixed[1]) * (suffixed[2]!.toLowerCase() === 'k' ? 1_000 : 1_000_000);
     const rounded = Math.round(value);
@@ -174,6 +185,9 @@ export function formToProfile(state: FormState): Record<string, unknown> {
     profile.geography = unique([...inOrder(state.regions, REGION_CODES), ...countries]);
   }
 
+  if (state.businessModelsMode === 'any') profile.business_models = 'any';
+  else if (state.businessModelsMode === 'list') profile.business_models = inOrder(state.businessModels, BUSINESS_MODELS);
+
   if (state.dealTypesMode === 'any') profile.deal_types = 'any';
   else if (state.dealTypesMode === 'list') profile.deal_types = inOrder(state.dealTypes, DEAL_TYPES);
 
@@ -181,6 +195,8 @@ export function formToProfile(state: FormState): Record<string, unknown> {
   if (check) profile.check = check;
   const revenue = amountRange(state.revenueCurrency, state.revenueMin, state.revenueMax);
   if (revenue) profile.revenue = revenue;
+  const ebitda = amountRange(state.ebitdaCurrency, state.ebitdaMin, state.ebitdaMax);
+  if (ebitda) profile.ebitda = ebitda;
 
   const thesis = state.thesis.trim();
   if (thesis) profile.thesis = thesis;
@@ -215,9 +231,11 @@ const KNOWN_MEMBERS = new Set([
   'stages',
   'sectors',
   'geography',
+  'business_models',
   'deal_types',
   'check',
   'revenue',
+  'ebitda',
   'thesis',
   'exclusions',
   'inbound',
@@ -288,6 +306,17 @@ export function profileToForm(profile: unknown, today: string): ImportResult {
   state.countries = geography.filter((code) => !(REGION_CODES as readonly string[]).includes(code)).join(', ');
   if ('geography' in profile && state.geographyMode === 'unstated') ignored.push('geography');
 
+  state.businessModelsMode = criterionMode(profile.business_models);
+  const businessModels = strings(profile.business_models);
+  state.businessModels = inOrder(businessModels, BUSINESS_MODELS);
+  if (businessModels.length !== state.businessModels.length || ('business_models' in profile && state.businessModelsMode === 'unstated')) ignored.push('business_models (some values)');
+
+  if (isRecord(profile.ebitda)) {
+    state.ebitdaCurrency = text(profile.ebitda.currency) || state.ebitdaCurrency;
+    state.ebitdaMin = text(profile.ebitda.min);
+    state.ebitdaMax = text(profile.ebitda.max);
+  } else if ('ebitda' in profile) ignored.push('ebitda');
+
   state.dealTypesMode = criterionMode(profile.deal_types);
   const dealTypes = strings(profile.deal_types);
   state.dealTypes = inOrder(dealTypes, DEAL_TYPES);
@@ -336,6 +365,10 @@ export function fieldForPointer(pointer: string): string | undefined {
     [/^\/stages(\/|$)/, 'stages'],
     [/^\/sectors(\/|$)/, 'sectors'],
     [/^\/geography(\/|$)/, 'geography'],
+    [/^\/business_models(\/|$)/, 'businessModels'],
+    [/^\/ebitda\/currency$/, 'ebitdaCurrency'],
+    [/^\/ebitda\/max$/, 'ebitdaMax'],
+    [/^\/ebitda(\/min)?$/, 'ebitdaMin'],
     [/^\/deal_types(\/|$)/, 'dealTypes'],
     [/^\/revenue\/currency$/, 'revenueCurrency'],
     [/^\/revenue\/max$/, 'revenueMax'],

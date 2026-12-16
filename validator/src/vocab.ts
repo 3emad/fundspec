@@ -71,6 +71,17 @@ export const STAGE_LABELS: Record<Stage, string> = {
   established: 'Established business (not raising venture rounds)',
 };
 
+export const BUSINESS_MODELS = ['b2b', 'b2c', 'b2b2c', 'b2g', 'marketplace'] as const;
+export type BusinessModel = (typeof BUSINESS_MODELS)[number];
+
+export const BUSINESS_MODEL_LABELS: Record<BusinessModel, string> = {
+  b2b: 'Sells to businesses (B2B)',
+  b2c: 'Sells to consumers (B2C)',
+  b2b2c: 'Reaches consumers through businesses (B2B2C)',
+  b2g: 'Sells to governments (B2G)',
+  marketplace: 'Marketplace',
+};
+
 export const DEAL_TYPES = ['minority', 'majority', 'buyout', 'debt', 'secondary'] as const;
 export type DealType = (typeof DEAL_TYPES)[number];
 
@@ -217,9 +228,11 @@ export interface Profile {
   stages?: 'any' | Stage[];
   sectors?: 'any' | string[];
   geography?: 'any' | string[];
+  business_models?: 'any' | BusinessModel[];
   deal_types?: 'any' | DealType[];
   check?: Check;
   revenue?: AmountRange;
+  ebitda?: AmountRange;
   thesis?: string;
   exclusions?: string[];
   inbound?: Inbound;
@@ -238,9 +251,11 @@ export const CANONICAL_KEY_ORDER = [
   'stages',
   'sectors',
   'geography',
+  'business_models',
   'deal_types',
   'check',
   'revenue',
+  'ebitda',
   'thesis',
   'exclusions',
   'inbound',

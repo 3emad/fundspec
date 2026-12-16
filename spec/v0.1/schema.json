@@ -30,14 +30,14 @@
     },
     "investor_type": {
       "description": "The kind of investor.",
-      "enum": ["vc", "angel", "cvc", "family-office", "accelerator", "syndicate", "other"]
+      "enum": ["vc", "angel", "cvc", "family-office", "accelerator", "syndicate", "private-equity", "growth-equity", "private-credit", "search-fund", "holding-company", "venture-studio", "sovereign-fund", "other"]
     },
     "status": {
       "description": "Whether the investor is making new investments: active (yes), paused (temporarily not), closed (no longer).",
       "enum": ["active", "paused", "closed"]
     },
     "stages": {
-      "description": "Company stages the investor makes initial investments at. Either the string \"any\" or a non-empty list. Omit if not stated.",
+      "description": "Stages of business the investor makes initial investments at, from a startup's first round to an established business. Either the string \"any\" or a non-empty list. Omit if not stated.",
       "if": { "type": "string" },
       "then": { "const": "any" },
       "else": {
@@ -45,7 +45,7 @@
         "minItems": 1,
         "uniqueItems": true,
         "items": {
-          "enum": ["pre-seed", "seed", "series-a", "series-b", "series-c", "growth"]
+          "enum": ["pre-seed", "seed", "series-a", "series-b", "series-c", "growth", "established"]
         }
       }
     },

@@ -15,7 +15,7 @@ A site that cannot serve a file at that path can declare the profile's address
 from its home page instead, with `<link rel="fundspec" href="...">`.
 
 The file states who the investor backs (stage, sectors, geography, check size)
-and how they want to be approached, so that software acting for a founder can
+and how they want to be approached, so that software acting for a founder or business owner can
 answer three questions: who is a fit for this round, why, and how should they
 be approached?
 

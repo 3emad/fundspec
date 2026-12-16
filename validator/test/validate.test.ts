@@ -24,7 +24,7 @@ const warnings = (value: unknown) => codes(check(value).issues.filter((entry) =>
 
 describe('valid example profiles', () => {
   it('finds the examples', () => {
-    expect(VALID_EXAMPLES).toEqual(['angel.json', 'closed-fund.json', 'multi-stage.json', 'vc.json']);
+    expect(VALID_EXAMPLES).toEqual(['angel.json', 'closed-fund.json', 'family-office.json', 'multi-stage.json', 'private-equity.json', 'vc.json']);
   });
 
   it.each(VALID_EXAMPLES)('%s is valid with no warnings', (name) => {

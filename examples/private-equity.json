@@ -1,0 +1,35 @@
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Ironbridge Example Partners",
+  "website": "https://ironbridge.example",
+  "investor_type": "private-equity",
+  "status": "active",
+  "stages": [
+    "established"
+  ],
+  "sectors": [
+    "business-services",
+    "industrial",
+    "logistics"
+  ],
+  "geography": [
+    "021"
+  ],
+  "check": {
+    "currency": "USD",
+    "min": 10000000,
+    "max": 75000000
+  },
+  "thesis": "We buy majority stakes in profitable, owner-run businesses in North America and back the existing management team. We do not invest in startups or in companies that are not yet profitable.",
+  "exclusions": [
+    "Pre-revenue companies",
+    "Turnarounds"
+  ],
+  "inbound": {
+    "policy": "open",
+    "apply_url": "https://ironbridge.example/owners",
+    "notes": "Owners and their advisers can write to us directly. Tell us your revenue, earnings and what you want from a sale."
+  },
+  "last_reviewed": "2026-12-10"
+}

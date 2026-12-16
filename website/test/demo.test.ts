@@ -58,6 +58,23 @@ describe('the matching demo', () => {
     expect(html).toContain('Do not pitch');
   });
 
+  it('compares an established business with a private equity profile', () => {
+    const owner = query({ stage: 'established', country: 'US', sectors: ['logistics'], check: { amount: 30000000, currency: 'USD' } });
+    const html = renderReport(load('private-equity'), owner);
+    expect(html).toContain('Established business (not raising venture rounds) is one of the published stages.');
+    expect(html).toContain('United States is in Northern America');
+    expect(html).toContain('0 conflict');
+    const startup = renderReport(load('private-equity'), query({ stage: 'seed', country: 'US', sectors: ['logistics'], check: { amount: 30000000, currency: 'USD' } }));
+    expect(startup).toContain('Seed is not one of the published stages.');
+  });
+
+  it('matches any sector for the family office and asks about its exclusions', () => {
+    const html = renderReport(load('family-office'), query({ stage: 'established', country: 'DE', sectors: ['retail'], check: { amount: 5000000, currency: 'EUR' } }));
+    expect(html).toContain('invests in any sector');
+    expect(html).toContain('Exclusions are free text');
+    expect(html).toContain('approached through an introduction');
+  });
+
   it('keeps the check and the round size apart', () => {
     expect(roundNote(query())).toContain('not part of a FundSpec v0.1 profile');
     expect(roundNote(query({ round: 2000000 }))).toContain('about 25%');

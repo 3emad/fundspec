@@ -44,10 +44,9 @@
   Access-Control-Allow-Origin: *
   Link: </llms.txt>; rel="describedby"
 
+# Already covered by /examples/* above; repeating a header here would send it twice.
 /examples/index.md
   Content-Type: text/markdown; charset=utf-8
-  Access-Control-Allow-Origin: *
-  Link: </llms.txt>; rel="describedby"
 
 /generator/index.md
   Content-Type: text/markdown; charset=utf-8

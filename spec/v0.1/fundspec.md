@@ -41,7 +41,7 @@ A FundSpec profile is the investor's own statement of its criteria, in a form th
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY" and "OPTIONAL" in this document are to be interpreted as described in BCP 14 (RFC 2119 and RFC 8174) when, and only when, they appear in all capitals.
 
-Everything in this document is normative except the sections titled Introduction, Examples and Deferred to later versions, and any text marked as a note.
+Everything in this document is normative except the sections titled Introduction, Examples, Creating a profile and Deferred to later versions, and any text marked as a note.
 
 A **profile** conforms to this version if it satisfies every requirement placed on profiles here, including the [JSON Schema](https://fundspec.org/schema/v0.1.json) and the [semantic rules](#semantic-rules). Where the schema and this document disagree, this document governs and the disagreement is a defect to be reported.
 
@@ -870,6 +870,16 @@ The status is `closed` and the inbound policy is `closed`. The criteria remain a
   "last_reviewed": "2026-10-02"
 }
 ```
+
+## Creating a profile
+
+This section is not normative. A profile is a small JSON file and can be written by hand from this document. These tools, maintained alongside the specification, do the same job:
+
+- **With an AI coding agent.** If the investor's website is in a code repository, an agent can add the profile. Give it the instruction file at <https://fundspec.org/skill/SKILL.md>, for example by telling it: "Read https://fundspec.org/skill/SKILL.md and follow it to add a FundSpec profile to this website." The file tells the agent to ask the investor for every criterion, to show the complete profile for approval before writing it, and not to commit or deploy unless asked. <https://fundspec.org/agents/> explains how to use it and how to install it as a skill.
+- **With a form.** The generator at <https://fundspec.org/generator/> writes a profile in the browser and explains how to publish it, including on website builders that cannot serve a file at a chosen path.
+- **Checking the result.** The validator at <https://fundspec.org/validator/> checks a profile against this version in the browser, without uploading it.
+
+An agent that writes a profile on an investor's behalf is not a consumer in the sense of this document, but the same care applies. A profile is the investor's own public statement, so the agent should never fill in a criterion the investor has not given it.
 
 ## Deferred to later versions
 

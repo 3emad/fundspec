@@ -45,6 +45,8 @@ repository does not publish releases yet.
 - New optional member `ebitda`: an inclusive range for the annual EBITDA of
   the companies backed. Unlike the other ranges it may be negative. Rule S1
   covers it.
+- New non-normative section, Creating a profile, pointing to the agent
+  skill, the generator and the validator.
 - Several funds at one firm are explicitly deferred.
 
 ### Schema

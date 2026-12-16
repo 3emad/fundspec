@@ -87,6 +87,8 @@ function specIndex(): string {
 
 Version 0.1 is a draft and a proposed convention. It may change in incompatible ways before 1.0. A profile declares the version it follows, and software must refuse a version it does not support instead of guessing.
 
+To create a profile: [with an AI coding agent](${SITE_URL}/agents/index.md), or [by hand or with the generator](${SITE_URL}/generator/index.md).
+
 Changes are proposed in the [issue tracker](${ISSUES_URL}) and follow the [change process](${PROCESS_URL}).
 `;
 }

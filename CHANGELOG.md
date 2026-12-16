@@ -40,7 +40,11 @@ repository does not publish releases yet.
   `majority`, `buyout`, `debt` and `secondary`.
 - New optional member `revenue`: an inclusive range for the annual revenue
   of the companies backed, shaped like `check`. Rule S1 now covers both.
-- Earnings, other measures of company size and business model are deferred.
+- New optional criterion `business_models`: `"any"` or a list from `b2b`,
+  `b2c`, `b2b2c`, `b2g` and `marketplace`.
+- New optional member `ebitda`: an inclusive range for the annual EBITDA of
+  the companies backed. Unlike the other ranges it may be negative. Rule S1
+  covers it.
 - Several funds at one firm are explicitly deferred.
 
 ### Schema

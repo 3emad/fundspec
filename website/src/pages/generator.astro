@@ -1,5 +1,7 @@
 ---
 import {
+  BUSINESS_MODELS,
+  BUSINESS_MODEL_LABELS,
   DEAL_TYPES,
   DEAL_TYPE_LABELS,
   INBOUND_POLICIES,
@@ -162,6 +164,28 @@ const modes = (field: string, anyLabel: string) => [
           <p class="field-error" id="err-geography"></p>
         </fieldset>
 
+        <fieldset aria-describedby="err-businessModels">
+          <legend>Business models</legend>
+          <p class="hint" style="margin-bottom:0.4rem">Who the companies you back sell to. A sector says what a company does; this says who pays for it.</p>
+          <div class="modes">
+            {modes('businessModels', 'Any model').map((mode) => (
+              <label class="choice" for={mode.id}>
+                <input type="radio" id={mode.id} name="businessModelsMode" value={mode.value} checked={mode.value === 'unstated'} />
+                {mode.label}
+              </label>
+            ))}
+          </div>
+          <div class="choices" data-list-for="businessModelsMode" style="grid-template-columns:1fr">
+            {BUSINESS_MODELS.map((value) => (
+              <label class="choice" for={`g-model-${value}`}>
+                <input type="checkbox" id={`g-model-${value}`} name="businessModels" value={value} />
+                {BUSINESS_MODEL_LABELS[value]}
+              </label>
+            ))}
+          </div>
+          <p class="field-error" id="err-businessModels"></p>
+        </fieldset>
+
         <fieldset aria-describedby="err-dealTypes">
           <legend>Kinds of deal</legend>
           <p class="hint" style="margin-bottom:0.4rem">An ordinary venture round is a minority stake.</p>
@@ -237,6 +261,33 @@ const modes = (field: string, anyLabel: string) => [
             </div>
           </div>
           <p class="hint" id="hint-revenue">Whole units of the currency, per year. You can type 5m or 250k.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Company EBITDA</legend>
+          <p class="hint" style="margin-bottom:0.6rem">
+            The annual earnings (before interest, taxes, depreciation and amortisation) of the companies you back. Both
+            ends are included. A minimum of 0 means the company must at least break even; a negative amount allows a
+            loss. Leave both empty to not state it.
+          </p>
+          <div class="row">
+            <div>
+              <label for="g-ebitdaCurrency">Currency</label>
+              <input type="text" id="g-ebitdaCurrency" name="ebitdaCurrency" value="USD" maxlength="3" list="g-currencies" spellcheck="false" autocapitalize="characters" aria-describedby="err-ebitdaCurrency" />
+              <p class="field-error" id="err-ebitdaCurrency"></p>
+            </div>
+            <div>
+              <label for="g-ebitdaMin">Minimum</label>
+              <input type="text" id="g-ebitdaMin" name="ebitdaMin" placeholder="2m" aria-describedby="hint-ebitda err-ebitdaMin" />
+              <p class="field-error" id="err-ebitdaMin"></p>
+            </div>
+            <div>
+              <label for="g-ebitdaMax">Maximum</label>
+              <input type="text" id="g-ebitdaMax" name="ebitdaMax" placeholder="25m" aria-describedby="hint-ebitda err-ebitdaMax" />
+              <p class="field-error" id="err-ebitdaMax"></p>
+            </div>
+          </div>
+          <p class="hint" id="hint-ebitda">Whole units of the currency, per year. You can type 2m, 500k or -1m.</p>
         </fieldset>
       </section>
 

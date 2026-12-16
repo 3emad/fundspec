@@ -13,9 +13,9 @@ const importText = document.querySelector<HTMLTextAreaElement>('#gen-import-text
 const fileInput = document.querySelector<HTMLInputElement>('#gen-file')!;
 const examples = JSON.parse(document.querySelector('#gen-examples')?.textContent ?? '{}') as Record<string, string>;
 
-const TEXT_FIELDS = ['name', 'website', 'investorType', 'status', 'sectorsOther', 'countries', 'checkCurrency', 'checkMin', 'checkMax', 'revenueCurrency', 'revenueMin', 'revenueMax', 'thesis', 'exclusions', 'inboundPolicy', 'applyUrl', 'inboundNotes', 'lastReviewed'] as const;
-const MODE_FIELDS = ['stagesMode', 'sectorsMode', 'geographyMode', 'dealTypesMode', 'exclusionsMode'] as const;
-const LIST_FIELDS = ['stages', 'sectors', 'regions', 'dealTypes'] as const;
+const TEXT_FIELDS = ['name', 'website', 'investorType', 'status', 'sectorsOther', 'countries', 'checkCurrency', 'checkMin', 'checkMax', 'revenueCurrency', 'revenueMin', 'revenueMax', 'ebitdaCurrency', 'ebitdaMin', 'ebitdaMax', 'thesis', 'exclusions', 'inboundPolicy', 'applyUrl', 'inboundNotes', 'lastReviewed'] as const;
+const MODE_FIELDS = ['stagesMode', 'sectorsMode', 'geographyMode', 'businessModelsMode', 'dealTypesMode', 'exclusionsMode'] as const;
+const LIST_FIELDS = ['stages', 'sectors', 'regions', 'businessModels', 'dealTypes'] as const;
 
 /** The form field an input belongs to, for deciding which errors to show. */
 const FIELD_OF_INPUT: Record<string, string> = {
@@ -27,6 +27,7 @@ const FIELD_OF_INPUT: Record<string, string> = {
   countries: 'geography',
   exclusionsMode: 'exclusions',
   dealTypesMode: 'dealTypes',
+  businessModelsMode: 'businessModels',
 };
 
 /** The input that carries aria-invalid for a field shown as a group. */

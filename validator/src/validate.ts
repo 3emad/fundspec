@@ -397,6 +397,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
         '/last_reviewed': 'Add "last_reviewed" with the date you last confirmed the profile, as YYYY-MM-DD.',
         '/check/currency': 'Add "currency" with an ISO 4217 code such as "USD".',
         '/revenue/currency': 'Add "currency" with an ISO 4217 code such as "USD".',
+        '/ebitda/currency': 'Add "currency" with an ISO 4217 code such as "USD".',
         '/inbound/policy': 'Add "policy": "open", "warm-intro" or "closed".',
       };
       return make('required', at, `Required field "${missing}" is missing.`, fixes[at] ?? `Add "${missing}".`);
@@ -478,7 +479,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
           'Wrap the extension data in an object, such as { "key": "value" }.',
         );
       }
-      if (/^\/(stages|sectors|geography|deal_types)$/.test(pointer)) {
+      if (/^\/(stages|sectors|geography|business_models|deal_types)$/.test(pointer)) {
         return make(
           'criterion-type',
           pointer,
@@ -486,7 +487,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
           'Write "any" for no restriction, use a list such as ["seed"], or remove the field if you do not want to state it.',
         );
       }
-      if (/^\/(check|revenue)\/(min|max)$/.test(pointer)) {
+      if (/^\/(check|revenue|ebitda)\/(min|max)$/.test(pointer)) {
         return make(
           'amount-type',
           pointer,
@@ -522,12 +523,13 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
       );
 
     case 'minProperties':
-      if (pointer === '/revenue') {
+      if (pointer === '/revenue' || pointer === '/ebitda') {
+        const member = pointer.slice(1);
         return make(
-          'revenue-empty',
+          `${member}-empty`,
           pointer,
-          '"revenue" states a currency but no amount.',
-          'Add "min", "max" or both. Remove "revenue" if you do not want to state a revenue range.',
+          `"${member}" states a currency but no amount.`,
+          `Add "min", "max" or both. Remove "${member}" if you do not want to state a range.`,
         );
       }
       return make(
@@ -585,7 +587,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
             : `Start the URL with "https://", for example "https://${text.replace(/^[a-z]*:?\/*/i, '') || 'example.com'}".`,
         );
       }
-      if (pointer === '/check/currency' || pointer === '/revenue/currency') {
+      if (/^\/(check|revenue|ebitda)\/currency$/.test(pointer)) {
         const upper = text.toUpperCase();
         return make(
           'currency-format',
@@ -699,6 +701,7 @@ function semanticIssues(value: Record<string, unknown>, today: string): Issue[] 
   for (const [member, noun] of [
     ['check', 'check'],
     ['revenue', 'revenue'],
+    ['ebitda', 'EBITDA'],
   ] as const) {
     const range = value[member];
     if (!isPlainObject(range)) continue;

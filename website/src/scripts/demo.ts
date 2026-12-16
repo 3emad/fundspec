@@ -1,4 +1,4 @@
-import type { DealType, Stage } from '@fundspec/validator/vocab';
+import type { BusinessModel, DealType, Stage } from '@fundspec/validator/vocab';
 import type { Profile } from '@fundspec/validator/vocab';
 import { renderReport, type DemoInput } from '../lib/demo.ts';
 import { parseAmount } from '../lib/generator.ts';
@@ -33,6 +33,10 @@ if (form && output && data) {
     if (deal) input.dealType = deal as DealType;
     const revenue = parseAmount(field('revenue').value);
     if (typeof revenue === 'number') input.revenue = { amount: revenue, currency: field('currency').value };
+    const ebitda = parseAmount(field('ebitda').value);
+    if (typeof ebitda === 'number') input.ebitda = { amount: ebitda, currency: field('currency').value };
+    const model = field('model').value;
+    if (model) input.businessModel = model as BusinessModel;
     output.innerHTML = renderReport(profile, input);
   };
 

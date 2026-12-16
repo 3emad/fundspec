@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import schema from '../../spec/v0.1/schema.json';
 import { LINK_RELATION } from '../src/index.ts';
-import { DEAL_TYPES, INBOUND_POLICIES, INVESTOR_TYPES, RECOMMENDED_SECTORS, REGION_CODES, REGION_NAMES, STAGES, STATUSES } from '../src/index.ts';
+import { BUSINESS_MODELS, DEAL_TYPES, INBOUND_POLICIES, INVESTOR_TYPES, RECOMMENDED_SECTORS, REGION_CODES, REGION_NAMES, STAGES, STATUSES } from '../src/index.ts';
 import { VALID_EXAMPLES, read } from './helpers.ts';
 
 const spec = read('spec/v0.1/fundspec.md');
@@ -31,7 +31,7 @@ describe('the specification text stays in step with its sources', () => {
   });
 
   it('documents every vocabulary value', () => {
-    for (const value of [...INVESTOR_TYPES, ...STATUSES, ...STAGES, ...DEAL_TYPES, ...INBOUND_POLICIES, ...RECOMMENDED_SECTORS]) {
+    for (const value of [...INVESTOR_TYPES, ...STATUSES, ...STAGES, ...BUSINESS_MODELS, ...DEAL_TYPES, ...INBOUND_POLICIES, ...RECOMMENDED_SECTORS]) {
       expect(spec, value).toContain(`\`${value}\``);
     }
     for (const code of REGION_CODES) {

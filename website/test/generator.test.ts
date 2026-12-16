@@ -14,7 +14,7 @@ describe('generator round trips', () => {
   // including the order of members, must come back exactly.
   const asSets = (text: string): string =>
     JSON.stringify(JSON.parse(text), (key, value: unknown) =>
-      ['stages', 'sectors', 'geography', 'deal_types'].includes(key) && Array.isArray(value) ? [...(value as string[])].sort() : value,
+      ['stages', 'sectors', 'geography', 'business_models', 'deal_types'].includes(key) && Array.isArray(value) ? [...(value as string[])].sort() : value,
     );
 
   it.each(valid)('%s survives import and export', (name) => {
@@ -107,6 +107,31 @@ describe('formToProfile', () => {
     expect(fieldForPointer('/deal_types/0')).toBe('dealTypes');
   });
 
+  it('writes business models and an EBITDA range, which may be negative', () => {
+    const profile = formToProfile({
+      ...emptyState(TODAY),
+      businessModelsMode: 'list',
+      businessModels: ['marketplace', 'b2b'],
+      ebitdaCurrency: 'eur',
+      ebitdaMin: '-1m',
+      ebitdaMax: '2.5m',
+    });
+    expect(profile.business_models).toEqual(['b2b', 'marketplace']);
+    expect(profile.ebitda).toEqual({ currency: 'EUR', min: -1000000, max: 2500000 });
+    expect(validateProfile(profile, { today: TODAY }).issues.filter((issue) => /ebitda|business/.test(issue.pointer))).toEqual([]);
+    expect(fieldForPointer('/ebitda/max')).toBe('ebitdaMax');
+    expect(fieldForPointer('/ebitda')).toBe('ebitdaMin');
+    expect(fieldForPointer('/business_models')).toBe('businessModels');
+    expect('ebitda' in formToProfile(emptyState(TODAY))).toBe(false);
+    expect('business_models' in formToProfile(emptyState(TODAY))).toBe(false);
+  });
+
+  it('points a negative check at its field', () => {
+    const profile = formToProfile({ ...emptyState(TODAY), checkMin: '-5' });
+    const issue = validateProfile(profile, { today: TODAY }).issues.find((entry) => entry.pointer === '/check/min');
+    expect(issue?.code).toBe('amount-range');
+  });
+
   it('leaves deal types and revenue out when they are not stated', () => {
     const profile = formToProfile({ ...emptyState(TODAY), revenueCurrency: 'EUR', dealTypes: ['debt'] });
     expect('deal_types' in profile).toBe(false);
@@ -156,6 +181,8 @@ describe('helpers', () => {
     expect(parseAmount('250,000')).toBe(250000);
     expect(parseAmount('250k')).toBe(250000);
     expect(parseAmount('1.5M')).toBe(1500000);
+    expect(parseAmount('-500k')).toBe(-500000);
+    expect(parseAmount('-0')).toBe(0);
     expect(parseAmount('1.2345k')).toBe('1.2345k');
     expect(parseAmount('$5')).toBe('$5');
   });

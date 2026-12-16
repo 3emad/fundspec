@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import schema from '../../spec/v0.1/schema.json';
-import { DEAL_TYPES,
+import { BUSINESS_MODELS, DEAL_TYPES,
   INBOUND_POLICIES,
   INVESTOR_TYPES,
   REGION_CODES,
@@ -54,6 +54,7 @@ describe('valid example profiles', () => {
 describe('invalid fixtures', () => {
   const expected: Record<string, string[]> = {
     'bad-date.json': ['error:date-format@/last_reviewed'],
+    'bad-model-and-ebitda.json': ['error:criterion-string@/business_models', 'error:ebitda-min-greater-than-max@/ebitda/min'],
     'bad-deal-and-revenue.json': ['error:empty-list@/deal_types', 'error:revenue-min-greater-than-max@/revenue/min'],
     'empty-and-unrestricted.json': [
       'error:empty-list@/stages',
@@ -263,6 +264,24 @@ describe('deal types and revenue range', () => {
     expect(codes(check(withRevenue({ currency: 'ZZZ', min: 1 })).issues)).toEqual(['warning:currency-unknown@/revenue/currency']);
   });
 
+  it('accepts a negative EBITDA and rejects a negative check or revenue', () => {
+    expect(check(minimal({ ebitda: { currency: 'USD', min: -2000000, max: 0 } })).issues).toEqual([]);
+    expect(check(minimal({ ebitda: { currency: 'USD', min: 0 } })).issues).toEqual([]);
+    expect(errors(minimal({ revenue: { currency: 'USD', min: -1 } }))).toEqual(['error:amount-range@/revenue/min']);
+    expect(errors(minimal({ check: { currency: 'USD', min: -1 } }))).toEqual(['error:amount-range@/check/min']);
+  });
+
+  it('checks the EBITDA range like the others', () => {
+    expect(errors(minimal({ ebitda: { currency: 'USD', min: 1, max: -1 } }))).toEqual(['error:ebitda-min-greater-than-max@/ebitda/min']);
+    expect(errors(minimal({ ebitda: { currency: 'USD' } }))).toEqual(['error:ebitda-empty@/ebitda']);
+    expect(errors(minimal({ ebitda: { currency: 'eur', max: '2m' } }))).toEqual(['error:currency-format@/ebitda/currency', 'error:amount-type@/ebitda/max']);
+    expect(errors(minimal({ ebitda: { min: 1, max: 2 } }))).toEqual(['error:required@/ebitda/currency']);
+  });
+
+  it('rejects a business model outside the vocabulary', () => {
+    expect(errors(minimal({ business_models: ['saas'] }))).toEqual(['error:not-in-vocabulary@/business_models/0']);
+  });
+
   it('is independent of the check range', () => {
     const profile = minimal({ check: { currency: 'USD', min: 5, max: 1 }, revenue: { currency: 'USD', min: 5, max: 1 } });
     expect(errors(profile)).toEqual(['error:check-min-greater-than-max@/check/min', 'error:revenue-min-greater-than-max@/revenue/min']);
@@ -270,18 +289,18 @@ describe('deal types and revenue range', () => {
 });
 
 describe('missing and unrestricted criteria', () => {
-  it.each(['stages', 'sectors', 'geography', 'deal_types'])('%s may be absent, "any" or a list', (field) => {
-    const list = { stages: ['seed'], sectors: ['fintech'], geography: ['US'], deal_types: ['minority', 'debt'] }[field];
+  it.each(['stages', 'sectors', 'geography', 'business_models', 'deal_types'])('%s may be absent, "any" or a list', (field) => {
+    const list = { stages: ['seed'], sectors: ['fintech'], geography: ['US'], business_models: ['b2b', 'marketplace'], deal_types: ['minority', 'debt'] }[field];
     expect(check(minimal()).valid).toBe(true);
     expect(check(minimal({ [field]: 'any' })).issues).toEqual([]);
     expect(check(minimal({ [field]: list })).issues).toEqual([]);
   });
 
-  it.each(['stages', 'sectors', 'geography', 'deal_types'])('%s rejects an empty list', (field) => {
+  it.each(['stages', 'sectors', 'geography', 'business_models', 'deal_types'])('%s rejects an empty list', (field) => {
     expect(errors(minimal({ [field]: [] }))).toEqual([`error:empty-list@/${field}`]);
   });
 
-  it.each(['stages', 'sectors', 'geography', 'deal_types'])('%s rejects other strings, null and numbers', (field) => {
+  it.each(['stages', 'sectors', 'geography', 'business_models', 'deal_types'])('%s rejects other strings, null and numbers', (field) => {
     expect(errors(minimal({ [field]: 'all' }))).toEqual([`error:criterion-string@/${field}`]);
     expect(errors(minimal({ [field]: 'Any' }))).toEqual([`error:criterion-string@/${field}`]);
     expect(errors(minimal({ [field]: null }))).toEqual([`error:criterion-type@/${field}`]);
@@ -400,6 +419,7 @@ describe('vocabularies match the schema', () => {
     expect([...STATUSES]).toEqual(schema.properties.status.enum);
     expect([...STAGES]).toEqual(schema.properties.stages.else.items.enum);
     expect([...DEAL_TYPES]).toEqual(schema.properties.deal_types.else.items.enum);
+    expect([...BUSINESS_MODELS]).toEqual(schema.properties.business_models.else.items.enum);
     expect([...INBOUND_POLICIES]).toEqual(schema.properties.inbound.properties.policy.enum);
   });
 

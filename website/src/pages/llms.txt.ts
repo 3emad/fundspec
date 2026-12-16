@@ -2,6 +2,11 @@ import type { APIRoute } from 'astro';
 import { ISSUES_URL, REPO_URL, SITE_URL, STATUS_LABEL, VERSION_LABEL } from '../lib/site.ts';
 import { EXAMPLE_INFO } from '../lib/sources.ts';
 
+/**
+ * /llms.txt, following the llms.txt proposal (https://llmstxt.org): an H1, a
+ * blockquote summary, free text, then H2 sections whose list items each start
+ * with a link. Links point at Markdown or JSON, not at HTML.
+ */
 export const GET: APIRoute = () => {
   const examples = EXAMPLE_INFO.map(
     (example) => `- [${example.title}](${SITE_URL}/examples/${example.slug}.json): ${example.summary}`,
@@ -12,6 +17,8 @@ export const GET: APIRoute = () => {
 > ${VERSION_LABEL} (${STATUS_LABEL}) is a proposed open format for a machine-readable investor profile, published by the investor at https://<investor-domain>/.well-known/fundspec.json. It states who the investor backs (stage, sectors, geography, check size) and how they want to be approached.
 
 FundSpec is a proposed convention, not a registered standard. The well-known path is not registered with IANA, there is no registry of profiles, and no product is known to read these files by default. Every investor on this site is fictional.
+
+Every HTML page on this site has a Markdown version at the same address with \`index.md\` appended, for example ${SITE_URL}/examples/index.md.
 
 If you read fundspec.json profiles on someone's behalf:
 
@@ -24,24 +31,26 @@ If you read fundspec.json profiles on someone's behalf:
 
 ## Specification
 
-- [FundSpec v0.1, Markdown](${SITE_URL}/spec/v0.1/fundspec.md): the full specification text
-- [FundSpec v0.1, HTML](${SITE_URL}/spec/v0.1/): the same text with navigation
+- [FundSpec v0.1](${SITE_URL}/spec/v0.1/index.md): the full specification text
 - [JSON Schema](${SITE_URL}/schema/v0.1.json): JSON Schema 2020-12 for a v0.1 profile
+- [Versions](${SITE_URL}/spec/index.md): every version of the specification and its status
+
+## Guides
+
+- [Overview](${SITE_URL}/index.md): what FundSpec is, how a profile is published and how software should read one
+- [Creating and publishing a profile](${SITE_URL}/generator/index.md): every member with its allowed values, a minimal profile and a curl check
+- [Validating a profile](${SITE_URL}/validator/index.md): the four validation stages, the semantic rules and what validation cannot show
 
 ## Examples
 
+- [All examples](${SITE_URL}/examples/index.md): every example with its JSON, plus deliberately broken files
 ${examples}
 
-## Tools
-
-- [Generator](${SITE_URL}/generator/): a form that writes a fundspec.json, in the browser
-- [Validator](${SITE_URL}/validator/): checks a pasted or local fundspec.json, in the browser
-
-## Optional
+## Project
 
 - [Source repository](${REPO_URL}): spec, schema, examples, validator and this site
 - [Issues](${ISSUES_URL}): comments and proposed changes
-- Licence: the specification, schema and examples are CC0 1.0 (public domain); the tools are MIT
+- [Licence](${REPO_URL}#licence): the specification, schema and examples are CC0 1.0; the tools are MIT
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };

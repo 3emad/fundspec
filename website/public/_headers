@@ -8,16 +8,52 @@
 
 # The schema and the example profiles are public data that tools fetch from
 # other origins, so they are readable cross-origin. GET only, no credentials.
+# The Link header tells an agent that lands on one of these files where the
+# site's llms.txt is (https://llmstxt.org).
 /schema/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
+  Link: </llms.txt>; rel="describedby"
 
 /examples/*
   Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"
 
 /llms.txt
   Access-Control-Allow-Origin: *
 
-/spec/v0.1/fundspec.md
-  Access-Control-Allow-Origin: *
+# Markdown versions of the pages, and the spec source. One rule per file so
+# that no HTML page is caught by a wildcard.
+/index.md
   Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"
+
+/spec/index.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"
+
+/spec/v0.1/index.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"
+
+/spec/v0.1/fundspec.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"
+
+# Already covered by /examples/* above; repeating a header here would send it twice.
+/examples/index.md
+  Content-Type: text/markdown; charset=utf-8
+
+/generator/index.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"
+
+/validator/index.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"

@@ -44,6 +44,12 @@ const required = [
   'spec/index.html',
   'spec/v0.1/index.html',
   'spec/v0.1/fundspec.md',
+  'index.md',
+  'spec/index.md',
+  'spec/v0.1/index.md',
+  'examples/index.md',
+  'generator/index.md',
+  'validator/index.md',
   'examples/index.html',
   'generator/index.html',
   'validator/index.html',
@@ -65,6 +71,7 @@ const same = (built, source) => {
 };
 same('schema/v0.1.json', 'spec/v0.1/schema.json');
 same('spec/v0.1/fundspec.md', 'spec/v0.1/fundspec.md');
+same('spec/v0.1/index.md', 'spec/v0.1/fundspec.md');
 for (const name of exampleNames) same(`examples/${name}`, `examples/${name}`);
 for (const name of invalidNames) same(`examples/invalid/${name}`, `examples/invalid/${name}`);
 
@@ -155,13 +162,43 @@ for (const source of sources) {
   }
 }
 
-// 6. Sitemap and llms.txt point at real pages.
-for (const listing of ['sitemap.xml', 'llms.txt']) {
+// 6. Sitemap, llms.txt and the Markdown pages point at real files.
+const markdownPages = files.filter((path) => path.endsWith('.md')).map((path) => relative(dist, path));
+for (const listing of ['sitemap.xml', 'llms.txt', ...markdownPages]) {
   if (!has(listing)) continue;
   const text = readFileSync(join(dist, listing), 'utf8');
-  for (const [raw] of text.matchAll(/https:\/\/fundspec\.org[^\s<)]*/g)) {
+  for (const [raw] of text.matchAll(/https:\/\/fundspec\.org[^\s<>)"'`]*/g)) {
     linkCount += 1;
-    if (!resolve(new URL(raw).pathname)) fail(`${listing}: ${raw} is not a built route`);
+    if (!resolve(new URL(raw.replace(/[.,;]+$/, '')).pathname)) fail(`${listing}: ${raw} is not a built route`);
+  }
+}
+
+// 7. Every HTML page names its Markdown version and the llms.txt that covers it.
+for (const file of pages) {
+  const name = relative(dist, file);
+  if (name === '404.html') continue;
+  const html = readFileSync(file, 'utf8');
+  const expected = `/${name.replace(/index\.html$/, 'index.md')}`;
+  const alternate = attr(html, /<link rel="alternate" type="text\/markdown" href="([^"]+)"/);
+  if (alternate !== expected) fail(`${name}: Markdown alternate is ${alternate}, expected ${expected}`);
+  if (!/<link rel="describedby"[^>]*href="\/llms\.txt"/.test(html)) fail(`${name}: no rel="describedby" link to /llms.txt`);
+}
+
+// 8. llms.txt has the structure the proposal at llmstxt.org describes: one H1
+// first, a blockquote summary, and H2 sections whose list items start with a link.
+if (has('llms.txt')) {
+  const lines = readFileSync(join(dist, 'llms.txt'), 'utf8').split('\n');
+  if (!lines[0].startsWith('# ')) fail('llms.txt: must start with an H1');
+  if (lines.filter((line) => line.startsWith('# ')).length !== 1) fail('llms.txt: expected exactly one H1');
+  if (!lines.find((line) => line.trim() !== '' && !line.startsWith('# '))?.startsWith('> ')) fail('llms.txt: the H1 must be followed by a blockquote summary');
+  let inSection = false;
+  for (const line of lines) {
+    if (line.startsWith('## ')) inSection = true;
+    else if (inSection && line.startsWith('- ') && !/^- \[[^\]]+\]\([^)\s]+\)(: .+)?$/.test(line)) fail(`llms.txt: list item is not "[name](url): notes": ${line}`);
+    else if (inSection && /^#{3,} /.test(line)) fail(`llms.txt: heading inside a file-list section: ${line}`);
+  }
+  for (const [, url] of lines.join('\n').matchAll(/\]\((https:\/\/fundspec\.org[^)]+)\)/g)) {
+    if (/\/$/.test(new URL(url).pathname)) fail(`llms.txt: ${url} is an HTML page; link the Markdown version`);
   }
 }
 

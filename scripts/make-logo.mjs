@@ -23,7 +23,7 @@ const GOLD = '#f2b632';
 const GOLD_DEEP = '#b67d12';
 const GOLD_LIGHT = '#ffe08a';
 const BARK = '#6b4423';
-const SPARK = '#fffbe6';
+const SPARK = '#fff2a8';
 
 const blank = () => Array.from({ length: N }, () => Array(N).fill(null));
 const rows = (grid, colour, spans) => {
@@ -136,6 +136,21 @@ const VARIANTS = {
     rows(g, SPARK, [[2, 17, 17], [3, 17, 17], [4, 15, 19], [5, 17, 17], [6, 17, 17]]);
     return g;
   },
+  // Eighth pass: a triangular tree, like a fir, with a bigger coin. The crown
+  // is one stepped triangle, and the coin is eleven cells across, nearly half
+  // the width of the frame, so it is the first thing seen at any size.
+  v8() {
+    const g = blank();
+    const half = [0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 9, 9, 10, 11, 11];
+    half.forEach((h, row) => rows(g, row === 17 ? DEEP : GREEN, [[row, 12 - h, 12 + h]]));
+    rows(g, BARK, [[18, 10, 14], [19, 10, 14], [20, 10, 14], [21, 10, 14], [22, 8, 16]]);
+    rimmedCoin(g, [[4, 6], [2, 8], [1, 9], [1, 9], [0, 10], [0, 10], [0, 10], [1, 9], [1, 9], [2, 8], [4, 6]], 6, 7);
+    rows(g, GOLD_LIGHT, [[8, 10, 12], [9, 9, 10], [10, 9, 9], [11, 9, 9]]);
+    // The sparkle sits on the coin's shoulder and is pale gold, not white, so
+    // the arms that reach past the tree still show on a light background.
+    rows(g, SPARK, [[5, 16, 16], [6, 16, 16], [7, 14, 18], [8, 16, 16], [9, 16, 16]]);
+    return g;
+  },
 };
 
 /** A round coin with a darker rim, drawn from a list of [first, last] columns per row. */
@@ -150,7 +165,7 @@ function rimmedCoin(grid, disc, row, col) {
 }
 
 /** Variants drawn on cells 1 to 23 are shifted left by half a cell to centre them. */
-const HALF_CELL_SHIFT = new Set(['v3', 'v4', 'v5', 'v6', 'v7']);
+const HALF_CELL_SHIFT = new Set(['v3', 'v4', 'v5', 'v6', 'v7', 'v8']);
 
 function toSvg(grid, shift) {
   const paths = new Map();
@@ -216,7 +231,7 @@ function toPng(grid, scale, margin, shift) {
   ]);
 }
 
-const FINAL = 'v7';
+const FINAL = 'v8';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [outDir, variant = FINAL] = process.argv.slice(2);
 const grid = VARIANTS[variant]();

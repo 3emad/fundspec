@@ -23,17 +23,17 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
 ---
 
 <Base
-  title="FundSpec: publish who you invest in"
+  title="FundSpec: help AI agents find the right investors"
   description="FundSpec is a proposed open format for a machine-readable investor profile, published at /.well-known/fundspec.json on the investor's own domain. Draft for public comment."
 >
   <section class="hero">
     <div class="wrap">
       <div>
         <p class="eyebrow">{VERSION_LABEL} • {STATUS_LABEL}</p>
-        <h1>Publish who you invest in.</h1>
+        <h1>Help AI agents find the right investors.</h1>
         <p class="lede">
-          Put one small JSON file on your own domain, and an AI agent working for a founder or business owner can read your stage, sectors, geography and
-          check size, tell whether you fit a round, and see how you want to be approached.
+          FundSpec is an open standard for publishing investment criteria so AI agents can match founders with investors,
+          using information published directly by the investors themselves.
         </p>
         <div class="actions">
           <a class="button primary" href="/generator/">Create fundspec.json</a>

@@ -59,3 +59,14 @@
   Content-Type: text/markdown; charset=utf-8
   Access-Control-Allow-Origin: *
   Link: </llms.txt>; rel="describedby"
+
+/agents/index.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Link: </llms.txt>; rel="describedby"
+
+# The agent skill. Agents and install commands fetch it from other origins.
+/skill/SKILL.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, must-revalidate

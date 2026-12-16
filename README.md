@@ -39,6 +39,23 @@ FundSpec is a proposed convention. It is honest to say so:
 Every investor in this repository is fictional and uses a reserved `.example`
 domain.
 
+## Adding a profile with an AI coding agent
+
+If your website is in a repository, paste this into your agent:
+
+```text
+Read https://fundspec.org/skill/SKILL.md and follow it to add a FundSpec profile to this website.
+```
+
+Or install the instructions as a Claude Code skill and type `/fundspec`:
+
+```sh
+mkdir -p .claude/skills/fundspec && curl -fsSL https://fundspec.org/skill/SKILL.md -o .claude/skills/fundspec/SKILL.md
+```
+
+The agent asks for your criteria, shows you the file before writing it, and does
+not commit or deploy unless you ask. See <https://fundspec.org/agents/>.
+
 ## A minimal profile
 
 ```json

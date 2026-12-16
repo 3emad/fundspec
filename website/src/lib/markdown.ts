@@ -19,6 +19,7 @@ import {
   WELL_KNOWN_PATH,
 } from '@fundspec/validator';
 import { CONTRIBUTING_URL, ISSUES_URL, PROCESS_URL, REPO_URL, SITE_URL, STATUS_LABEL, VERSION_LABEL } from './site.ts';
+import { SKILL_INSTALL, SKILL_NAME, SKILL_PROMPT, SKILL_URL } from './skill.ts';
 import { EXAMPLES, EXAMPLE_INFO, INVALID_INFO, SPEC_MARKDOWN } from './sources.ts';
 
 const code = (values: readonly string[]) => values.map((value) => `\`${value}\``).join(', ');
@@ -70,6 +71,7 @@ The full rules are in the specification, under "Processing a profile" and "Secur
 - [Examples](${SITE_URL}/examples/index.md): fictional profiles, with their JSON
 - [Generator](${SITE_URL}/generator/index.md): the fields of a profile and how to publish one
 - [Validator](${SITE_URL}/validator/index.md): what validation checks and what it cannot
+- [For coding agents](${SITE_URL}/agents/index.md): an instruction file that has an agent add a profile to a website
 - [Source and issues](${REPO_URL}): comments on the draft are welcome
 `;
 }
@@ -216,6 +218,38 @@ The reference validator and matcher are TypeScript, in the [repository](${REPO_U
 `;
 }
 
+function agents(): string {
+  return `# Let a coding agent add a FundSpec profile
+
+> An instruction file for AI coding agents. Given it, an agent adds a FundSpec v0.1 profile to an investor's website: it asks the investor for their criteria, writes \`fundspec.json\` where the site will serve it, and checks the result.
+
+The instructions: <${SKILL_URL}>
+
+## Use it without installing
+
+Paste this into an agent that is open in the website's repository:
+
+${fence(SKILL_PROMPT, 'text')}
+
+## Install it as a Claude Code skill
+
+Run this in the website's repository:
+
+${fence(SKILL_INSTALL, 'sh')}
+
+Then type \`/${SKILL_NAME}\` in Claude Code, or ask it to add a FundSpec profile. Use \`~/.claude/skills/${SKILL_NAME}/\` instead to make the skill available in every project. The file follows the Agent Skills format, so other tools that read that format can use it too.
+
+## What the agent is told
+
+- Never invent the investor's criteria. Every value comes from the user, or from their site once they confirm it.
+- Show the complete file and get approval before writing it.
+- Do not commit, push or deploy unless asked.
+- Publish nothing confidential.
+
+These are instructions, not guarantees. The investor should read the proposed file before approving it.
+`;
+}
+
 /** Markdown for each HTML route, keyed by the route's path without slashes. */
 export const MARKDOWN_PAGES: Record<string, string> = {
   index: home(),
@@ -224,6 +258,7 @@ export const MARKDOWN_PAGES: Record<string, string> = {
   'examples/index': examples(),
   'generator/index': generator(),
   'validator/index': validator(),
+  'agents/index': agents(),
 };
 
 /** The Markdown counterpart of an HTML route such as `/spec/`. */

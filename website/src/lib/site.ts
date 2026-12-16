@@ -20,4 +20,4 @@ export const NAV = [
 ] as const;
 
 /** Every HTML route, for the sitemap and for the build check. */
-export const ROUTES = ['/', '/spec/', '/spec/v0.1/', '/examples/', '/generator/', '/validator/'] as const;
+export const ROUTES = ['/', '/spec/', '/spec/v0.1/', '/examples/', '/generator/', '/validator/', '/agents/'] as const;

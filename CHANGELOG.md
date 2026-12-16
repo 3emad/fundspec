@@ -73,6 +73,10 @@ repository does not publish releases yet.
 
 ### Website, for agents
 
+- An agent skill at `/skill/SKILL.md`, in the Agent Skills format, that has an
+  AI coding agent add a profile to an investor's website, and a page at
+  `/agents/` explaining how to use or install it.
+
 - Every HTML page has a Markdown version at the same address with `index.md`
   appended, built from the same sources, and names it with
   `rel="alternate" type="text/markdown"`.

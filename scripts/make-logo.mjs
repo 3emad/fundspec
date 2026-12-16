@@ -89,10 +89,53 @@ const VARIANTS = {
     }
     return g;
   },
+  // Fifth pass: a coin tree. The crown is no longer leaves carrying coins but
+  // the coins themselves, stacked one, two, three, so the mark says "money
+  // grows here" before it says "tree". Each coin has a dark rim so they stay
+  // separate at small sizes. Six large coins turned out to be too few.
+  v5() {
+    const g = blank();
+    rows(g, GREEN, [[4, 10, 14], [5, 8, 16], [6, 7, 17], [7, 6, 18], [8, 5, 19], [9, 4, 20], [10, 4, 20], [11, 3, 21], [12, 3, 21], [13, 3, 21], [14, 3, 21], [15, 4, 20], [16, 6, 18]]);
+    rows(g, BARK, [[16, 10, 14], [17, 10, 14], [18, 10, 14], [19, 10, 14], [20, 10, 14], [21, 9, 15], [22, 7, 17]]);
+    const disc = [[2, 4], [1, 5], [0, 6], [0, 6], [0, 6], [1, 5], [2, 4]];
+    for (const [row, col] of [[1, 9], [6, 5], [6, 13], [11, 1], [11, 9], [11, 17]]) {
+      rimmedCoin(g, disc, row, col);
+      rows(g, GOLD_LIGHT, [[row + 2, col + 2, col + 3], [row + 3, col + 2, col + 2]]);
+    }
+    return g;
+  },
+  // Sixth pass: more coin. Ten coins stacked one, two, three, four make the
+  // whole crown, with two more fallen at the foot of the trunk. At this size a
+  // rim turns each coin into a square block, so the coins are plain discs lit
+  // from the top left, and the foliage between them keeps them apart.
+  v6() {
+    const g = blank();
+    rows(g, GREEN, [[0, 11, 13], [1, 10, 14], [2, 9, 15], [3, 9, 15], [4, 8, 16], [5, 7, 17], [6, 6, 18], [7, 6, 18], [8, 5, 19], [9, 4, 20], [10, 3, 21], [11, 3, 21], [12, 2, 22], [13, 1, 23], [14, 1, 23], [15, 1, 23], [16, 1, 23], [17, 2, 22]]);
+    rows(g, DEEP, [[17, 2, 22]]);
+    rows(g, BARK, [[18, 10, 14], [19, 10, 14], [20, 10, 14], [21, 10, 14], [22, 9, 15]]);
+    const coins = [[1, 10], [5, 7], [5, 13], [9, 4], [9, 10], [9, 16], [13, 1], [13, 7], [13, 13], [13, 19], [18, 3], [18, 17]];
+    for (const [row, col] of coins) {
+      coin(g, row, col, 5);
+      rows(g, GOLD_LIGHT, [[row + 1, col + 1, col + 2], [row + 2, col + 1, col + 1]]);
+      rows(g, GOLD_DEEP, [[row + 4, col + 1, col + 3], [row + 3, col + 4, col + 4], [row + 2, col + 4, col + 4]]);
+    }
+    return g;
+  },
 };
 
+/** A round coin with a darker rim, drawn from a list of [first, last] columns per row. */
+function rimmedCoin(grid, disc, row, col) {
+  disc.forEach(([from, to], r) => {
+    for (let c = from; c <= to; c += 1) {
+      const [up, down] = [disc[r - 1], disc[r + 1]];
+      const edge = c === from || c === to || !up || !down || c < up[0] || c > up[1] || c < down[0] || c > down[1];
+      grid[row + r][col + c] = edge ? GOLD_DEEP : GOLD;
+    }
+  });
+}
+
 /** Variants drawn on cells 1 to 23 are shifted left by half a cell to centre them. */
-const HALF_CELL_SHIFT = new Set(['v3', 'v4']);
+const HALF_CELL_SHIFT = new Set(['v3', 'v4', 'v5', 'v6']);
 
 function toSvg(grid, shift) {
   const paths = new Map();
@@ -158,7 +201,7 @@ function toPng(grid, scale, margin, shift) {
   ]);
 }
 
-const FINAL = 'v4';
+const FINAL = 'v6';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [outDir, variant = FINAL] = process.argv.slice(2);
 const grid = VARIANTS[variant]();

@@ -151,6 +151,21 @@ const VARIANTS = {
     rows(g, SPARK, [[5, 16, 16], [6, 16, 16], [7, 14, 18], [8, 16, 16], [9, 16, 16]]);
     return g;
   },
+  // Ninth pass. A gold ball hanging in the middle of a fir is a Christmas
+  // ornament. Here the coin sits at the foot of the crown, in front of the
+  // trunk, so it reads as what the tree stands on and grows from. The crown is
+  // a little shorter and broader to make room, and the whole sparkle now fits
+  // inside the tree.
+  v9() {
+    const g = blank();
+    const half = [0, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 8, 9, 10, 11, 11];
+    half.forEach((h, row) => rows(g, row === 15 ? DEEP : GREEN, [[row, 12 - h, 12 + h]]));
+    rows(g, BARK, [[16, 10, 14], [17, 10, 14], [18, 10, 14], [19, 10, 14], [20, 10, 14], [21, 10, 14], [22, 8, 16]]);
+    rimmedCoin(g, [[4, 6], [2, 8], [1, 9], [1, 9], [0, 10], [0, 10], [0, 10], [1, 9], [1, 9], [2, 8], [4, 6]], 10, 7);
+    rows(g, GOLD_LIGHT, [[12, 10, 12], [13, 9, 10], [14, 9, 9], [15, 9, 9]]);
+    rows(g, SPARK, [[9, 16, 16], [10, 16, 16], [11, 14, 18], [12, 16, 16], [13, 16, 16]]);
+    return g;
+  },
 };
 
 /** A round coin with a darker rim, drawn from a list of [first, last] columns per row. */
@@ -165,7 +180,7 @@ function rimmedCoin(grid, disc, row, col) {
 }
 
 /** Variants drawn on cells 1 to 23 are shifted left by half a cell to centre them. */
-const HALF_CELL_SHIFT = new Set(['v3', 'v4', 'v5', 'v6', 'v7', 'v8']);
+const HALF_CELL_SHIFT = new Set(['v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']);
 
 function toSvg(grid, shift) {
   const paths = new Map();
@@ -231,7 +246,7 @@ function toPng(grid, scale, margin, shift) {
   ]);
 }
 
-const FINAL = 'v8';
+const FINAL = 'v9';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [outDir, variant = FINAL] = process.argv.slice(2);
 const grid = VARIANTS[variant]();

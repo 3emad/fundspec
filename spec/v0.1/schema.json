@@ -22,7 +22,7 @@
       "maxLength": 200
     },
     "website": {
-      "description": "The investor's canonical HTTPS website. Its host should be the host the profile is published on.",
+      "description": "The investor's canonical HTTPS website. For a profile at the well-known path, its host should be the host the profile is published on. For a profile declared with a link, it must name the page that declares it.",
       "type": "string",
       "format": "uri",
       "pattern": "^https://",

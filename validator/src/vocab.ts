@@ -9,6 +9,8 @@
 export const SUPPORTED_VERSION = '0.1';
 export const SCHEMA_URL = 'https://fundspec.org/schema/v0.1.json';
 export const WELL_KNOWN_PATH = '/.well-known/fundspec.json';
+/** Link relation type that declares a profile from the investor's website. */
+export const LINK_RELATION = 'fundspec';
 export const MAX_PROFILE_BYTES = 65536;
 export const STALE_AFTER_DAYS = 365;
 

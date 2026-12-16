@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import schema from '../../spec/v0.1/schema.json';
+import { LINK_RELATION } from '../src/index.ts';
 import { INBOUND_POLICIES, INVESTOR_TYPES, RECOMMENDED_SECTORS, REGION_CODES, REGION_NAMES, STAGES, STATUSES } from '../src/index.ts';
 import { VALID_EXAMPLES, read } from './helpers.ts';
 
@@ -50,6 +51,12 @@ describe('the specification text stays in step with its sources', () => {
     expect(schema.properties.thesis.maxLength).toBe(2000);
     expect(spec).toContain('65,536 bytes');
     expect(spec).toContain(schema.properties.sectors.else.items.pattern);
+  });
+
+  it('names the same link relation type as the implementation', () => {
+    expect(spec).toContain(`<link rel="${LINK_RELATION}" type="application/json"`);
+    expect(spec).toContain(`rel="${LINK_RELATION}"\n`);
+    expect(spec).toContain(`the link relation type \`${LINK_RELATION}\``);
   });
 
   it('does not claim registration, endorsement or adoption', () => {

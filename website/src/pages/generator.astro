@@ -316,6 +316,35 @@ const modes = (field: string, anyLabel: string) => [
         served from (often <code>public</code> or <code>static</code>) and placing <code>fundspec.json</code> inside it. Some
         hosts skip folders that start with a dot unless told otherwise; if you get a 404, check your host's settings for
         dot-folders or ask whoever runs your website.
+        <details style="margin-top:0.75rem">
+          <summary><strong>My website builder cannot serve a file at that path</strong></summary>
+          <div class="prose" style="margin-top:0.75rem">
+            <p>
+              Use link discovery instead. Upload <code>fundspec.json</code> anywhere it gets a public HTTPS address,
+              such as your builder's file or asset storage, then add this line to the <code>&lt;head&gt;</code> of the
+              page at your website address, using the file's real address. Most builders call this “custom code” or
+              “head code”.
+            </p>
+            <div class="code">
+              <div class="code-head">
+                <span class="name">in the page head</span>
+                <span class="tools"><button type="button" class="button quiet" data-copy="gen-link" aria-label="Copy the link tag">Copy</button></span>
+              </div>
+              <pre tabindex="0"><code id="gen-link">&lt;link rel="fundspec" type="application/json" href="https://where-you-uploaded-it/fundspec.json"&gt;</code></pre>
+            </div>
+            <p>
+              Two conditions apply. The tag must be on the page whose address is the <code>website</code> in your
+              profile (<code data-website>https://your-domain</code>), and it must be in the page as your server sends
+              it, not added later by a script. To check, look for it in the output of
+              <code>curl -fsS <span data-website>https://your-domain</span></code>.
+            </p>
+            <p class="muted">
+              Software that reads profiles tries the well-known path first, and not all of it will support link
+              discovery, so use the well-known path if you can. See
+              <a href="/spec/v0.1/#link-discovery">link discovery</a> in the specification.
+            </p>
+          </div>
+        </details>
       </li>
       <li>
         <strong>Check what your server sends.</strong> Run this in a terminal:

@@ -235,6 +235,33 @@ hr {
   border-bottom: 2px solid transparent;
 }
 
+.site-nav .nav-icons {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.site-nav .icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-bottom: 0;
+  border-radius: 2px;
+}
+
+.site-nav .icon-link svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.site-nav .icon-link:hover {
+  color: var(--green-deep);
+  background: var(--paper-sunk);
+}
+
 .site-nav a:hover {
   border-bottom-color: var(--rule);
 }

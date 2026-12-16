@@ -8,6 +8,9 @@ export const CONTRIBUTING_URL = `${REPO_URL}/blob/main/CONTRIBUTING.md`;
 export const PROCESS_URL = `${REPO_URL}/blob/main/spec/PROCESS.md`;
 export const CHANGELOG_URL = `${REPO_URL}/blob/main/CHANGELOG.md`;
 
+/** The maintainer's account on X. */
+export const X_URL = 'https://x.com/tambi_jalouqa';
+
 export const VERSION = '0.1';
 export const VERSION_LABEL = 'FundSpec v0.1';
 export const STATUS_LABEL = 'Draft for public comment';

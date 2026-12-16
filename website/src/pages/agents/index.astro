@@ -1,94 +1,137 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { FIND_INSTALL, FIND_NAME, FIND_PATH, FIND_PROMPT, FIND_PURPOSE } from '../../lib/find-investors.ts';
 import { REPO_URL } from '../../lib/site.ts';
 import { SKILL_INSTALL, SKILL_NAME, SKILL_PATH, SKILL_PROMPT } from '../../lib/skill.ts';
 ---
 
 <Base
   title="Use an AI agent"
-  description="Give your AI coding agent one instruction file and it will add a FundSpec profile to your website: it asks you for your criteria, writes fundspec.json in the right place and checks it."
+  description="Two instruction files for AI agents. One has a coding agent add a FundSpec profile to an investor's website. The other has a founder's agent discover investors, retrieve their profiles and evaluate compatibility."
 >
   <div class="wrap page-head">
     <p class="eyebrow">For agents</p>
-    <h1>Let your coding agent add it</h1>
+    <h1>Skills for AI agents</h1>
     <p>
-      If your website lives in a code repository, an AI coding agent such as Claude Code can add your profile for you.
-      Give it one instruction file. It asks you for your criteria, writes <code>fundspec.json</code> where your site will
-      serve it, and checks the result.
+      Two instruction files, one for each side. Give either to an AI agent such as Claude Code by pasting one line, or
+      install it as a <a href="https://code.claude.com/docs/en/skills">skill</a>. Each is a single Markdown file you
+      can read first.
     </p>
+    <ul style="margin-top:1rem;padding-left:1.2rem">
+      <li><a href="#investors">For investors</a>: publish your profile on your website</li>
+      <li><a href="#founders">For founders</a>: find investors that fit your round</li>
+    </ul>
   </div>
 
   <div class="wrap prose">
-    <h2 id="prompt" style="border:0;padding:0;margin-top:0">The quick way: paste one line</h2>
+    <h2 id="investors" style="margin-top:0">For investors: publish your profile</h2>
+    <p>
+      If your website lives in a code repository, a coding agent can add your profile. The
+      <a href={SKILL_PATH}><code>{SKILL_NAME}</code> skill</a> has it ask you for your criteria, write
+      <code>fundspec.json</code> where your site will serve it, and check the result.
+    </p>
     <p>Open your agent in your website's repository and paste this:</p>
     <div class="code">
       <div class="code-head">
         <span class="name">prompt</span>
-        <span class="tools"><button type="button" class="button quiet" data-copy="agent-prompt" aria-label="Copy the prompt">Copy</button></span>
+        <span class="tools"><button type="button" class="button quiet" data-copy="agent-prompt" aria-label="Copy the prompt for publishing a profile">Copy</button></span>
       </div>
       <pre tabindex="0" style="white-space:pre-wrap"><code id="agent-prompt">{SKILL_PROMPT}</code></pre>
     </div>
-    <p>
-      This works in any agent that can fetch a web page and edit files. Nothing is installed.
-    </p>
-
-    <h2 id="install">Install it as a Claude Code skill</h2>
-    <p>
-      To keep the instructions with your site, for the first profile and for later updates, install them as a
-      <a href="https://code.claude.com/docs/en/skills">skill</a>. Run this in your website's repository:
-    </p>
+    <p>Or install it as a Claude Code skill in that repository, then type <code>/{SKILL_NAME}</code>:</p>
     <div class="code">
       <div class="code-head">
         <span class="name">terminal</span>
-        <span class="tools"><button type="button" class="button quiet" data-copy="agent-install" aria-label="Copy the install command">Copy</button></span>
+        <span class="tools"><button type="button" class="button quiet" data-copy="agent-install" aria-label="Copy the install command for the publishing skill">Copy</button></span>
       </div>
       <pre tabindex="0"><code id="agent-install">{SKILL_INSTALL}</code></pre>
     </div>
-    <p>
-      Then, in Claude Code, type <code>/{SKILL_NAME}</code>, or just ask it to add a FundSpec profile to the site. To make
-      the skill available in all your projects, use <code>~/.claude/skills/{SKILL_NAME}/</code> instead of
-      <code>.claude/skills/{SKILL_NAME}/</code>.
-    </p>
-    <p>
-      The command downloads one Markdown file and runs nothing.
-      <a href={SKILL_PATH}>Read the file</a> before you install it: it is plain text, and it is the whole skill.
-    </p>
-
-    <h2 id="what-it-does">What the agent will do</h2>
+    <h3 id="what-it-does">What the agent will do</h3>
     <ol>
       <li><strong>Look at your site</strong> to find your domain and where static files go.</li>
       <li>
-        <strong>Ask you</strong> for your name, investor type and status, and for whatever criteria you want to state:
-        stages, sectors, geography, check size and so on. Anything you skip is left out as “not stated”.
+        <strong>Ask you</strong> for your name, investor type and status, and for whatever criteria you want to state.
+        Anything you skip is left out as “not stated”.
       </li>
       <li><strong>Show you the complete file</strong> and wait for your approval before writing it.</li>
       <li><strong>Write</strong> <code>.well-known/fundspec.json</code> in the right folder for your site.</li>
       <li><strong>Check</strong> it against FundSpec v0.1 and give you a command to verify the live address after you deploy.</li>
     </ol>
+    <p>
+      It is told never to invent your criteria, never to publish anything confidential such as fund size, and not to
+      commit, push or deploy unless you ask.
+    </p>
+    <p>
+      If you use a hosted website builder with no repository, the <a href="/generator/">generator</a> is the easier
+      route.
+    </p>
 
-    <h2 id="limits">What it is told not to do</h2>
+    <h2 id="founders">For founders: find investors</h2>
+    <p>
+      The <a href={FIND_PATH}><code>{FIND_NAME}</code> skill</a> is for the other side. Its purpose:
+      <strong>{FIND_PURPOSE.charAt(0).toLowerCase() + FIND_PURPOSE.slice(1)}</strong>. It reads the profiles investors
+      publish on their own websites and compares them with your round.
+    </p>
+    <p>Paste this into your agent:</p>
+    <div class="code">
+      <div class="code-head">
+        <span class="name">prompt</span>
+        <span class="tools"><button type="button" class="button quiet" data-copy="find-prompt" aria-label="Copy the prompt for finding investors">Copy</button></span>
+      </div>
+      <pre tabindex="0" style="white-space:pre-wrap"><code id="find-prompt">{FIND_PROMPT}</code></pre>
+    </div>
+    <p>Or install it as a Claude Code skill for all your projects, then type <code>/{FIND_NAME}</code>:</p>
+    <div class="code">
+      <div class="code-head">
+        <span class="name">terminal</span>
+        <span class="tools"><button type="button" class="button quiet" data-copy="find-install" aria-label="Copy the install command for the find-investors skill">Copy</button></span>
+      </div>
+      <pre tabindex="0"><code id="find-install">{FIND_INSTALL}</code></pre>
+    </div>
+    <h3 id="what-find-does">What the agent will do</h3>
+    <ol>
+      <li><strong>Ask about your round</strong>: stage, where you are based, sector, and the check you want from each investor.</li>
+      <li>
+        <strong>Build a list of candidates</strong> from the investors you name, a list you give it, or its own search
+        if you ask.
+      </li>
+      <li>
+        <strong>Fetch each investor's profile</strong> from <code>/.well-known/fundspec.json</code> on their website, and
+        check it is valid.
+      </li>
+      <li>
+        <strong>Compare</strong> each published criterion with your round and report match, conflict or “confirm”, with
+        the field it rests on.
+      </li>
+      <li><strong>Tell you how each investor wants to be approached</strong>, from what they published.</li>
+    </ol>
+    <h3 id="find-limits">What to expect, and what it will not do</h3>
     <ul>
-      <li><strong>Invent your criteria.</strong> Every value comes from you, or from your own site once you confirm it.</li>
-      <li><strong>Commit, push or deploy</strong> unless you ask. The profile is not live until you ship it.</li>
-      <li><strong>Publish anything confidential</strong>, such as fund size, your investors or returns.</li>
+      <li>
+        <strong>FundSpec is not a directory.</strong> There is no registry, and most investors do not publish a profile
+        yet. The skill can only read profiles that exist; for everyone else it reports that nothing is published.
+      </li>
+      <li><strong>No scores.</strong> It reports what each published criterion says. It does not rank investors by a number.</li>
+      <li><strong>No outreach.</strong> It is told never to contact an investor or submit a form on its own.</li>
+      <li>
+        <strong>Nothing is verified.</strong> A profile is the investor's own statement. A match is a reason to look
+        closer, not a prediction that anyone will invest.
+      </li>
     </ul>
-    <p>
-      These are instructions to an AI agent, not guarantees. Read the file it proposes before you approve it: a profile
-      is a public statement of how you invest.
-    </p>
 
-    <h2 id="no-repo">If your site is not in a repository</h2>
+    <h2 id="about">About these files</h2>
     <p>
-      If you use a hosted website builder, the <a href="/generator/">generator</a> is the easier route: fill in the
-      form, download the file and follow the <a href="/generator/#publish">publishing steps</a>, which cover builders
-      that cannot serve a file at a chosen path.
+      The install commands download one Markdown file each and run nothing. Use <code>~/.claude/skills/</code> to make
+      a skill available in every project, or <code>.claude/skills/</code> inside a repository to keep it with that
+      project. The files follow the Agent Skills format, so other tools that read it can use them too.
     </p>
-
-    <h2 id="source">Source</h2>
     <p>
-      The skill is generated from the same vocabularies as the specification and schema, in
-      <a href={`${REPO_URL}/blob/main/website/src/lib/skill.ts`}>website/src/lib/skill.ts</a>. Corrections are welcome
-      through the <a href={`${REPO_URL}/issues`}>issue tracker</a>.
+      These are instructions to an AI agent, not guarantees. Read what your agent proposes before you approve it.
+    </p>
+    <p>
+      Both skills are generated from the same vocabularies as the specification and schema, in
+      <a href={`${REPO_URL}/tree/main/website/src/lib`}>website/src/lib</a>. Corrections are welcome through the
+      <a href={`${REPO_URL}/issues`}>issue tracker</a>.
     </p>
   </div>
 </Base>

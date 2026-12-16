@@ -75,6 +75,12 @@ repository does not publish releases yet.
 
 ### Website, for agents
 
+- A second agent skill, `find-investors`, at
+  `/skills/find-investors/SKILL.md`: discover investors, retrieve their
+  profiles and evaluate compatibility. It restates the consumer rules of the
+  specification for an agent. The publishing skill is also served at
+  `/skills/fundspec/SKILL.md`.
+
 - An agent skill at `/skill/SKILL.md`, in the Agent Skills format, that has an
   AI coding agent add a profile to an investor's website, and a page at
   `/agents/` explaining how to use or install it.

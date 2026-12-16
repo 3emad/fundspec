@@ -41,8 +41,12 @@ If you read fundspec.json profiles on someone's behalf:
 - [Overview](${SITE_URL}/index.md): what FundSpec is, how a profile is published and how software should read one
 - [Creating and publishing a profile](${SITE_URL}/generator/index.md): every member with its allowed values, a minimal profile and a curl check
 - [Validating a profile](${SITE_URL}/validator/index.md): the four validation stages, the semantic rules and what validation cannot show
-- [Agent skill](${SITE_URL}/skill/SKILL.md): step-by-step instructions for an AI coding agent adding a profile to an investor's website
-- [Using the agent skill](${SITE_URL}/agents/index.md): how a person gives the skill to their agent or installs it in Claude Code
+
+## Agent skills
+
+- [find-investors](${SITE_URL}/skills/find-investors/SKILL.md): for an agent working for a founder. Discover investors, retrieve their profiles and evaluate compatibility
+- [fundspec](${SITE_URL}/skill/SKILL.md): for a coding agent working for an investor. Add a profile to the investor's website
+- [Using the skills](${SITE_URL}/agents/index.md): how a person gives a skill to their agent or installs it in Claude Code
 
 ## Examples
 

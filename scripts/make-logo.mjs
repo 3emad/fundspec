@@ -23,6 +23,7 @@ const GOLD = '#f2b632';
 const GOLD_DEEP = '#b67d12';
 const GOLD_LIGHT = '#ffe08a';
 const BARK = '#6b4423';
+const SPARK = '#fffbe6';
 
 const blank = () => Array.from({ length: N }, () => Array(N).fill(null));
 const rows = (grid, colour, spans) => {
@@ -121,6 +122,20 @@ const VARIANTS = {
     }
     return g;
   },
+  // Seventh pass. Twelve coins were clutter: at favicon size they merged into
+  // a gold triangle. One idea is enough. This is the fourth pass's tree with a
+  // single large coin at its heart and one sparkle on the coin's shoulder.
+  v7() {
+    const g = blank();
+    rows(g, GREEN, [[1, 9, 15], [2, 7, 17], [3, 6, 18], [4, 5, 19], [5, 3, 21], [6, 2, 22], [7, 1, 23], [8, 1, 23], [9, 1, 23], [10, 1, 23], [11, 2, 22], [12, 2, 22]]);
+    rows(g, DEEP, [[12, 2, 22], [13, 3, 8], [13, 16, 21], [14, 4, 7], [14, 17, 20]]);
+    rows(g, GREEN, [[12, 3, 8], [12, 16, 21]]);
+    rows(g, BARK, [[13, 9, 15], [14, 9, 15], [15, 10, 14], [16, 10, 14], [17, 10, 14], [18, 10, 14], [19, 10, 14], [20, 10, 14], [21, 9, 15], [22, 7, 17]]);
+    rimmedCoin(g, [[3, 5], [1, 7], [1, 7], [0, 8], [0, 8], [0, 8], [1, 7], [1, 7], [3, 5]], 3, 8);
+    rows(g, GOLD_LIGHT, [[5, 10, 12], [6, 10, 10], [7, 10, 10]]);
+    rows(g, SPARK, [[2, 17, 17], [3, 17, 17], [4, 15, 19], [5, 17, 17], [6, 17, 17]]);
+    return g;
+  },
 };
 
 /** A round coin with a darker rim, drawn from a list of [first, last] columns per row. */
@@ -135,7 +150,7 @@ function rimmedCoin(grid, disc, row, col) {
 }
 
 /** Variants drawn on cells 1 to 23 are shifted left by half a cell to centre them. */
-const HALF_CELL_SHIFT = new Set(['v3', 'v4', 'v5', 'v6']);
+const HALF_CELL_SHIFT = new Set(['v3', 'v4', 'v5', 'v6', 'v7']);
 
 function toSvg(grid, shift) {
   const paths = new Map();
@@ -201,7 +216,7 @@ function toPng(grid, scale, margin, shift) {
   ]);
 }
 
-const FINAL = 'v6';
+const FINAL = 'v7';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [outDir, variant = FINAL] = process.argv.slice(2);
 const grid = VARIANTS[variant]();
@@ -215,4 +230,4 @@ if (outDir) {
   writeFileSync(join(root, 'website/public/favicon.svg'), toSvg(grid, shift));
   writeFileSync(join(root, 'website/public/logo.png'), toPng(grid, 20, 16, shift));
 }
-console.log(grid.map((row) => row.map((c) => ({ [GREEN]: '#', [DEEP]: '%', [INK]: '|', [GOLD]: 'o', [GOLD_DEEP]: 'i', [GOLD_LIGHT]: '*', [BARK]: '|' })[c] ?? '.').join('')).join('\n'));
+console.log(grid.map((row) => row.map((c) => ({ [GREEN]: '#', [DEEP]: '%', [INK]: '|', [GOLD]: 'o', [GOLD_DEEP]: 'i', [GOLD_LIGHT]: '*', [BARK]: '|', [SPARK]: '+' })[c] ?? '.').join('')).join('\n'));

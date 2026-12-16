@@ -2,6 +2,7 @@
   "name": "fundspec",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "FundSpec: an open specification for machine-readable investor profiles, and the fundspec.org website.",
   "type": "module",
   "engines": {

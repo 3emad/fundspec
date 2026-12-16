@@ -41,6 +41,7 @@ ${examples}
 
 - [Source repository](${REPO_URL}): spec, schema, examples, validator and this site
 - [Issues](${ISSUES_URL}): comments and proposed changes
+- Licence: the specification, schema and examples are CC0 1.0 (public domain); the tools are MIT
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };

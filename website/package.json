@@ -2,6 +2,7 @@
   "name": "@fundspec/website",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "The fundspec.org static site.",
   "type": "module",
   "scripts": {

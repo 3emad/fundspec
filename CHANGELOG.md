@@ -47,3 +47,8 @@ repository does not publish releases yet.
 - fundspec.org as a static Astro site: home page with a matching demo,
   rendered specification, examples, generator and validator. Replaces the
   placeholder `website/public/index.html`.
+
+### Licensing
+
+- The specification, schema and examples (`spec/`, `examples/`) are released
+  under CC0 1.0 Universal. Everything else is released under the MIT licence.

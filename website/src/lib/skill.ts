@@ -113,6 +113,7 @@ Read the site's own pages (home, about, thesis, team, contact) for what the inve
 Things to get right:
 
 - **"Not stated" and "any" are different.** Omit a member when the user has not said. Write \`"any"\` only when they tell you there is no restriction. Never write an empty list for \`stages\`, \`sectors\`, \`geography\`, \`business_models\` or \`deal_types\`.
+- **Ranges have no "any".** \`check\`, \`revenue\` and \`ebitda\` can only be present or absent. If the user says they have no revenue or earnings requirement, omit the member and describe it to them as "not stated": the format cannot say "no requirement" for a range.
 - **Amounts are whole numbers of currency units**, as JSON numbers: \`250000\`, not \`"250k"\`, \`250,000\` or \`0.25\`. \`min\` must not be greater than \`max\`.
 - **\`check\` is one investor's cheque.** If the user gives a round size or a fund size, ask for the cheque size instead.
 - **Use their words for \`thesis\`.** You may tidy text they give you or that is on their site, and then show it to them. Do not write marketing copy for them.

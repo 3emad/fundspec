@@ -53,6 +53,8 @@ const required = [
   'agents/index.html',
   'agents/index.md',
   'skill/SKILL.md',
+  'skills/fundspec/SKILL.md',
+  'skills/find-investors/SKILL.md',
   'examples/index.html',
   'generator/index.html',
   'validator/index.html',
@@ -76,6 +78,9 @@ const same = (built, source) => {
 same('schema/v0.1.json', 'spec/v0.1/schema.json');
 same('spec/v0.1/fundspec.md', 'spec/v0.1/fundspec.md');
 same('spec/v0.1/index.md', 'spec/v0.1/fundspec.md');
+if (has('skill/SKILL.md') && has('skills/fundspec/SKILL.md') && !readFileSync(join(dist, 'skill/SKILL.md')).equals(readFileSync(join(dist, 'skills/fundspec/SKILL.md')))) {
+  fail('skill/SKILL.md and skills/fundspec/SKILL.md differ');
+}
 for (const name of exampleNames) same(`examples/${name}`, `examples/${name}`);
 for (const name of invalidNames) same(`examples/invalid/${name}`, `examples/invalid/${name}`);
 

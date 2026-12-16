@@ -56,6 +56,24 @@ mkdir -p .claude/skills/fundspec && curl -fsSL https://fundspec.org/skill/SKILL.
 The agent asks for your criteria, shows you the file before writing it, and does
 not commit or deploy unless you ask. See <https://fundspec.org/agents/>.
 
+## Finding investors with an AI agent
+
+A second skill is for founders. Its purpose: discover investors, retrieve their
+profiles and evaluate compatibility.
+
+```text
+Read https://fundspec.org/skills/find-investors/SKILL.md and follow it to find investors that fit my round.
+```
+
+```sh
+mkdir -p ~/.claude/skills/find-investors && curl -fsSL https://fundspec.org/skills/find-investors/SKILL.md -o ~/.claude/skills/find-investors/SKILL.md
+```
+
+It reads the profiles investors publish on their own sites and reports match,
+conflict or needs confirmation for each criterion, with the published field
+behind it. It gives no score and contacts nobody. FundSpec has no registry, and
+most investors do not publish a profile yet, so it can only read those that do.
+
 ## A minimal profile
 
 ```json

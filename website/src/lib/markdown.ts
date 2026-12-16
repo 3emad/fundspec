@@ -19,6 +19,7 @@ import {
   WELL_KNOWN_PATH,
 } from '@fundspec/validator';
 import { CONTRIBUTING_URL, ISSUES_URL, PROCESS_URL, REPO_URL, SITE_URL, STATUS_LABEL, VERSION_LABEL } from './site.ts';
+import { FIND_INSTALL, FIND_NAME, FIND_PROMPT, FIND_PURPOSE, FIND_URL } from './find-investors.ts';
 import { SKILL_INSTALL, SKILL_NAME, SKILL_PROMPT, SKILL_URL } from './skill.ts';
 import { EXAMPLES, EXAMPLE_INFO, INVALID_INFO, SPEC_MARKDOWN } from './sources.ts';
 
@@ -71,7 +72,7 @@ The full rules are in the specification, under "Processing a profile" and "Secur
 - [Examples](${SITE_URL}/examples/index.md): fictional profiles, with their JSON
 - [Generator](${SITE_URL}/generator/index.md): the fields of a profile and how to publish one
 - [Validator](${SITE_URL}/validator/index.md): what validation checks and what it cannot
-- [For coding agents](${SITE_URL}/agents/index.md): an instruction file that has an agent add a profile to a website
+- [For AI agents](${SITE_URL}/agents/index.md): two instruction files, one for publishing a profile and one for finding investors
 - [Source and issues](${REPO_URL}): comments on the draft are welcome
 `;
 }
@@ -221,34 +222,47 @@ The reference validator and matcher are TypeScript, in the [repository](${REPO_U
 }
 
 function agents(): string {
-  return `# Let a coding agent add a FundSpec profile
+  return `# Skills for AI agents
 
-> An instruction file for AI coding agents. Given it, an agent adds a FundSpec v0.1 profile to an investor's website: it asks the investor for their criteria, writes \`fundspec.json\` where the site will serve it, and checks the result.
+> Two instruction files for AI agents, in the Agent Skills format. One has a coding agent add a FundSpec v0.1 profile to an investor's website. The other has a founder's agent discover investors, retrieve their profiles and evaluate compatibility.
+
+## For investors: publish a profile
 
 The instructions: <${SKILL_URL}>
-
-## Use it without installing
 
 Paste this into an agent that is open in the website's repository:
 
 ${fence(SKILL_PROMPT, 'text')}
 
-## Install it as a Claude Code skill
-
-Run this in the website's repository:
+Or install it as a Claude Code skill in that repository, then type \`/${SKILL_NAME}\`:
 
 ${fence(SKILL_INSTALL, 'sh')}
 
-Then type \`/${SKILL_NAME}\` in Claude Code, or ask it to add a FundSpec profile. Use \`~/.claude/skills/${SKILL_NAME}/\` instead to make the skill available in every project. The file follows the Agent Skills format, so other tools that read that format can use it too.
+The agent is told never to invent the investor's criteria, to show the complete file and get approval before writing it, to publish nothing confidential, and not to commit, push or deploy unless asked.
 
-## What the agent is told
+## For founders: find investors
 
-- Never invent the investor's criteria. Every value comes from the user, or from their site once they confirm it.
-- Show the complete file and get approval before writing it.
-- Do not commit, push or deploy unless asked.
-- Publish nothing confidential.
+The instructions: <${FIND_URL}>
 
-These are instructions, not guarantees. The investor should read the proposed file before approving it.
+Purpose: ${FIND_PURPOSE.charAt(0).toLowerCase()}${FIND_PURPOSE.slice(1)}.
+
+Paste this into an agent:
+
+${fence(FIND_PROMPT, 'text')}
+
+Or install it as a Claude Code skill for every project, then type \`/${FIND_NAME}\`:
+
+${fence(FIND_INSTALL, 'sh')}
+
+The agent asks about the round, builds a list of candidate investors, fetches each one's profile from \`${WELL_KNOWN_PATH}\`, checks it, and reports match, conflict or needs confirmation for each published criterion, with the field it rests on.
+
+What to expect:
+
+- FundSpec is not a directory. There is no registry and most investors do not publish a profile, so the skill reports "nothing published" for those.
+- No scores, and no outreach: the agent is told never to contact an investor on its own.
+- Nothing is verified. A match is a reason to look closer, not a prediction.
+
+These are instructions, not guarantees. Read what the agent proposes before approving it.
 `;
 }
 

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Larkspur Example Family Office",
+  "website": "https://larkspur.example",
+  "investor_type": "family-office",
+  "status": "active",
+  "stages": [
+    "growth",
+    "established"
+  ],
+  "sectors": "any",
+  "geography": [
+    "150",
+    "021"
+  ],
+  "check": {
+    "currency": "EUR",
+    "min": 2000000,
+    "max": 20000000
+  },
+  "thesis": "We invest one family's capital in minority stakes, usually alongside a lead investor, and can hold for decades because we have no fund to wind up.",
+  "exclusions": [
+    "Tobacco",
+    "Weapons"
+  ],
+  "inbound": {
+    "policy": "warm-intro",
+    "notes": "We take introductions from investors and advisers we already work with."
+  },
+  "last_reviewed": "2026-11-25"
+}

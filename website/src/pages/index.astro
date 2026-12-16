@@ -32,7 +32,7 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
         <p class="eyebrow">{VERSION_LABEL} • {STATUS_LABEL}</p>
         <h1>Publish who you invest in.</h1>
         <p class="lede">
-          Put one small JSON file on your own domain, and a founder's AI agent can read your stage, sectors, geography and
+          Put one small JSON file on your own domain, and an AI agent working for a founder or business owner can read your stage, sectors, geography and
           check size, tell whether you fit a round, and see how you want to be approached.
         </p>
         <div class="actions">
@@ -91,12 +91,12 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
     <div class="wrap">
       <h2 id="try">What an agent can work out</h2>
       <p class="section-intro">
-        Change the founder's round and see how it compares with a published profile. Each line names the published field
+        Change the round and see how it compares with a published profile. Each line names the published field
         it rests on. Where the profile does not settle a question, the answer is “confirm”, not a guess. The investors are
         fictional.
       </p>
       <div class="demo">
-        <form id="demo-form" class="demo-form" aria-label="A founder's round">
+        <form id="demo-form" class="demo-form" aria-label="The round being raised">
           <div>
             <label for="demo-investor">Investor profile</label>
             <select id="demo-investor" name="investor">
@@ -104,7 +104,7 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
             </select>
           </div>
           <fieldset>
-            <legend class="visually-hidden">The founder's round</legend>
+            <legend class="visually-hidden">The round being raised</legend>
             <div>
               <label for="demo-stage">Stage of the round</label>
               <select id="demo-stage" name="stage">

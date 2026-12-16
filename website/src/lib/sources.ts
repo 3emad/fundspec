@@ -54,6 +54,18 @@ export const EXAMPLE_INFO: ExampleInfo[] = [
     summary: 'Sectors and geography are explicitly unrestricted, exclusions are explicitly empty, and the firm describes its two vehicles in prose and in an extension.',
   },
   {
+    slug: 'private-equity',
+    title: 'A private equity firm',
+    short: 'Private equity firm',
+    summary: 'A buyer of established, profitable businesses: the stage is "established", the check is the equity for one transaction, and the majority-stake preference is stated in the thesis.',
+  },
+  {
+    slug: 'family-office',
+    title: 'A family office',
+    short: 'Family office',
+    summary: "One family's capital, invested in minority stakes in any sector across two regions, at growth stage and in established businesses, by introduction only.",
+  },
+  {
     slug: 'closed-fund',
     title: 'A closed fund',
     short: 'Closed fund',

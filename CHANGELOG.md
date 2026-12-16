@@ -29,6 +29,14 @@ repository does not publish releases yet.
 - Semantic rules S1 to S4, which JSON Schema cannot express.
 - Processing rules for unsupported versions, unknown members, stale profiles,
   conflicting data and currency differences.
+- Scope covers any business seeking capital, not only startups: "founder"
+  is defined to include the owner or management of an established business.
+- `investor_type` gains `private-equity`, `growth-equity`, `private-credit`,
+  `search-fund`, `holding-company`, `venture-studio` and `sovereign-fund`.
+- `stages` gains `established`, for businesses that do not raise venture
+  rounds.
+- The recommended sector list grows from 23 to 45 slugs.
+- Kinds of transaction and company size criteria are explicitly deferred.
 - Several funds at one firm are explicitly deferred.
 
 ### Schema

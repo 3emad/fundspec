@@ -5,7 +5,7 @@
 - **Schema:** <https://fundspec.org/schema/v0.1.json>
 - **Discussion:** <https://github.com/fundspec/fundspec/issues>
 
-FundSpec lets an investor publish a machine-readable profile of who they invest in, at a predictable address on their own domain, so that software acting for a founder can work out whether the investor is a plausible fit for a round and how the investor wants to be approached.
+FundSpec lets an investor publish a machine-readable profile of who they invest in, at a predictable address on their own domain, so that software acting for a founder or business owner can work out whether the investor is a plausible fit for a round and how the investor wants to be approached.
 
 ## Status of this document
 
@@ -20,7 +20,7 @@ Comments and proposed changes are welcome in the [issue tracker](https://github.
 
 ## Introduction
 
-Founders increasingly ask software to help answer three questions: which investors fit this round, why, and how should each be approached? Today that software has to infer the answers from marketing pages, portfolio lists and third-party databases, all of which are incomplete and frequently out of date.
+Founders and business owners increasingly ask software to help answer three questions: which investors fit this round, why, and how should each be approached? Today that software has to infer the answers from marketing pages, portfolio lists and third-party databases, all of which are incomplete and frequently out of date.
 
 A FundSpec profile is the investor's own statement of its criteria, in a form that does not need to be inferred.
 
@@ -49,12 +49,14 @@ A **publisher** or **consumer** conforms if it satisfies every requirement place
 
 ## Definitions
 
-- **Investor:** A person or organisation that invests in companies and is described by a profile.
+- **Investor:** A person or organisation that invests in or acquires businesses and is described by a profile. Venture capital firms, angels, private equity firms, family offices and lenders are all investors here.
+- **Company:** Any business seeking capital, from a startup that has not yet launched to an established business considering a sale.
+- **Founder:** Whoever is seeking capital for a company: a startup's founder, or the owner or management of an established business. The word is used throughout for brevity.
 - **Profile:** A JSON document describing one investor, in the format defined here.
 - **Publisher:** Whoever controls the investor's website and publishes the profile for it.
 - **Consumer:** Software that retrieves a profile and acts on it. An AI agent working for a founder is a consumer. So is a validator.
 - **Criterion:** A member of a profile that limits which companies the investor backs: `stages`, `sectors`, `geography`, `check` or `exclusions`.
-- **Round:** A single financing of a company, usually made up of checks from several investors.
+- **Round:** A single financing of a company, usually made up of checks from several investors. A transaction in which one investor buys all or most of a company is a round with one check.
 - **Check:** The amount one investor puts into one round. A check is not the size of the round.
 - **Not stated:** The profile says nothing about a criterion, because the member is absent.
 - **Unrestricted:** The profile says explicitly that a criterion places no limit, with the value `"any"`.
@@ -209,7 +211,7 @@ REQUIRED. One value from the [status](#status-values) vocabulary, saying whether
 
 ### `stages`
 
-OPTIONAL. Either `"any"` or a non-empty list of distinct values from the [stages](#stage-values) vocabulary. It describes the stage of the round at which the investor makes its *initial* investment in a company. It says nothing about follow-on investments.
+OPTIONAL. Either `"any"` or a non-empty list of distinct values from the [stages](#stage-values) vocabulary. It describes the stage of the round at which the investor makes its *initial* investment in a company. It says nothing about follow-on investments. An investor that backs or buys mature businesses, as many private equity firms and family offices do, uses `established`.
 
 ### `sectors`
 
@@ -310,6 +312,13 @@ Closed vocabulary for [`investor_type`](#investor_type).
 | `family-office` | An office investing one family's capital |
 | `accelerator` | An accelerator or incubator that invests in its participants |
 | `syndicate` | A group of individuals that invests deal by deal |
+| `private-equity` | A private equity firm, typically buying controlling stakes in established businesses |
+| `growth-equity` | A firm taking minority stakes in established, growing businesses |
+| `private-credit` | A lender, such as a private credit or venture debt fund |
+| `search-fund` | An individual or small team raising capital to acquire and run one business |
+| `holding-company` | A company that buys businesses to own for the long term |
+| `venture-studio` | A studio that starts companies and invests in them |
+| `sovereign-fund` | A sovereign wealth fund, development bank or other state-backed investor |
 | `other` | None of the above |
 
 ### Status values
@@ -318,7 +327,7 @@ Closed vocabulary for [`status`](#status): `active`, `paused`, `closed`. See [Cl
 
 ### Stage values
 
-Closed vocabulary for [`stages`](#stages). A stage names the round the company is raising.
+Closed vocabulary for [`stages`](#stages). A stage names the round the company is raising or, for a business that does not raise venture rounds, says so.
 
 | Value | Meaning |
 | --- | --- |
@@ -328,6 +337,7 @@ Closed vocabulary for [`stages`](#stages). A stage names the round the company i
 | `series-b` | A Series B round |
 | `series-c` | A Series C round |
 | `growth` | A Series D or later private round |
+| `established` | An operating business that is not raising in venture rounds, such as a profitable owner-run company seeking growth capital, a lender or a buyer |
 
 ### Sector slugs
 
@@ -335,7 +345,7 @@ Open vocabulary for [`sectors`](#sectors). A slug is 1 to 50 characters of lower
 
 A publisher SHOULD use the recommended slugs below where one fits, and MAY use others where none does.
 
-`ai`, `biotech`, `climate`, `consumer`, `crypto`, `cybersecurity`, `defense`, `developer-tools`, `education`, `energy`, `enterprise-software`, `fintech`, `food-agriculture`, `gaming`, `hardware`, `healthcare`, `industrial`, `marketplaces`, `media`, `mobility`, `real-estate`, `robotics`, `space`
+`ai`, `advertising-marketing`, `biotech`, `business-services`, `climate`, `consumer`, `consumer-goods`, `crypto`, `cybersecurity`, `data-infrastructure`, `defense`, `developer-tools`, `e-commerce`, `education`, `energy`, `enterprise-software`, `financial-services`, `fintech`, `food-agriculture`, `future-of-work`, `gaming`, `govtech`, `hardware`, `healthcare`, `hospitality`, `industrial`, `insurance`, `legal`, `logistics`, `marketplaces`, `media`, `medical-devices`, `mobility`, `pharma`, `quantum`, `real-estate`, `retail`, `robotics`, `semiconductors`, `social-impact`, `space`, `sports`, `telecom`, `travel`, `wellness`
 
 Sectors overlap and companies span several. A consumer comparing a company with a list of slugs:
 
@@ -639,6 +649,89 @@ Sectors, geography by region, a range in euros and a warm-introduction policy. `
 }
 ```
 
+### A private equity firm
+
+The firm buys established businesses, so `stages` is `established` and the check is the equity it puts into one transaction. What it means by a majority stake is said in `thesis`: this version has no structured member for it.
+
+<!-- example: examples/private-equity.json -->
+```json
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Ironbridge Example Partners",
+  "website": "https://ironbridge.example",
+  "investor_type": "private-equity",
+  "status": "active",
+  "stages": [
+    "established"
+  ],
+  "sectors": [
+    "business-services",
+    "industrial",
+    "logistics"
+  ],
+  "geography": [
+    "021"
+  ],
+  "check": {
+    "currency": "USD",
+    "min": 10000000,
+    "max": 75000000
+  },
+  "thesis": "We buy majority stakes in profitable, owner-run businesses in North America and back the existing management team. We do not invest in startups or in companies that are not yet profitable.",
+  "exclusions": [
+    "Pre-revenue companies",
+    "Turnarounds"
+  ],
+  "inbound": {
+    "policy": "open",
+    "apply_url": "https://ironbridge.example/owners",
+    "notes": "Owners and their advisers can write to us directly. Tell us your revenue, earnings and what you want from a sale."
+  },
+  "last_reviewed": "2026-12-10"
+}
+```
+
+### A family office
+
+A family office investing across two regions in any sector, at two stages, which asks for an introduction.
+
+<!-- example: examples/family-office.json -->
+```json
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Larkspur Example Family Office",
+  "website": "https://larkspur.example",
+  "investor_type": "family-office",
+  "status": "active",
+  "stages": [
+    "growth",
+    "established"
+  ],
+  "sectors": "any",
+  "geography": [
+    "150",
+    "021"
+  ],
+  "check": {
+    "currency": "EUR",
+    "min": 2000000,
+    "max": 20000000
+  },
+  "thesis": "We invest one family's capital in minority stakes, usually alongside a lead investor, and can hold for decades because we have no fund to wind up.",
+  "exclusions": [
+    "Tobacco",
+    "Weapons"
+  ],
+  "inbound": {
+    "policy": "warm-intro",
+    "notes": "We take introductions from investors and advisers we already work with."
+  },
+  "last_reviewed": "2026-11-25"
+}
+```
+
 ### A closed fund
 
 The status is `closed` and the inbound policy is `closed`. The criteria remain as a record. A consumer never presents this investor as a fit.
@@ -685,6 +778,7 @@ This section is not normative. These questions are open, and comments on them ar
 - **Regional and economic groupings** such as the European Union, and sub-national geography.
 - **A registered sector vocabulary** with definitions.
 - **Lead and follow preferences**, ownership targets, follow-on policy and round size.
+- **Kinds of transaction**, such as minority stakes, controlling stakes, buyouts, debt and secondary purchases, and **company size criteria** such as revenue or earnings ranges. Investors in established businesses rely on both, and for now state them in `thesis`.
 - **Signalling removal**, for a publisher that wants consumers to forget a profile sooner than caches expire.
 
 ## References

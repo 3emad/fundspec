@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import { matchProfile, validateProfile, type FounderQuery, type MatchReport, type Profile } from '../src/index.ts';
+import { TODAY, minimal, readJson } from './helpers.ts';
+
+const load = (name: string): Profile => {
+  const result = validateProfile(readJson(`examples/${name}.json`), { today: TODAY });
+  if (!result.profile) throw new Error(`${name} is not valid`);
+  return result.profile;
+};
+
+const profile = (overrides: Record<string, unknown>): Profile => {
+  const result = validateProfile(minimal(overrides), { today: TODAY });
+  if (!result.profile) throw new Error(JSON.stringify(result.issues));
+  return result.profile;
+};
+
+const query = (overrides: Partial<FounderQuery> = {}): FounderQuery => ({
+  stage: 'seed',
+  country: 'US',
+  sectors: ['fintech'],
+  check: { amount: 500000, currency: 'USD' },
+  today: TODAY,
+  ...overrides,
+});
+
+const outcome = (report: MatchReport, criterion: string) => report.findings.find((finding) => finding.criterion === criterion)?.outcome;
+const finding = (report: MatchReport, criterion: string) => report.findings.find((entry) => entry.criterion === criterion)!;
+
+describe('matching the seed VC example', () => {
+  const vc = load('vc');
+
+  it('matches a US seed fintech round asking for 500k', () => {
+    const report = matchProfile(vc, query());
+    expect(report.findings.map((entry) => [entry.criterion, entry.outcome])).toEqual([
+      ['status', 'match'],
+      ['stage', 'match'],
+      ['sector', 'match'],
+      ['geography', 'match'],
+      ['check', 'match'],
+      ['exclusions', 'confirm'],
+      ['freshness', 'match'],
+    ]);
+    expect(report.counts).toEqual({ match: 6, conflict: 0, confirm: 1 });
+  });
+
+  it('cites the published fields behind each finding', () => {
+    const report = matchProfile(vc, query());
+    expect(finding(report, 'stage').evidence).toEqual([{ path: 'stages', value: ['pre-seed', 'seed'] }]);
+    expect(finding(report, 'check').evidence).toEqual([
+      { path: 'check.currency', value: 'USD' },
+      { path: 'check.min', value: 250000 },
+      { path: 'check.max', value: 1500000 },
+    ]);
+    expect(finding(report, 'exclusions').evidence[0]!.value).toEqual(['Gambling', 'Consumer hardware']);
+    for (const entry of report.findings) expect(entry.evidence.length).toBeGreaterThan(0);
+  });
+
+  it('never produces a score', () => {
+    const report = matchProfile(vc, query());
+    expect(JSON.stringify(report)).not.toMatch(/score|confidence|percent/i);
+  });
+
+  it('conflicts on stage, geography and sector when they are not published', () => {
+    const report = matchProfile(vc, query({ stage: 'series-b', country: 'DE', sectors: ['healthcare'] }));
+    expect(outcome(report, 'stage')).toBe('conflict');
+    expect(outcome(report, 'geography')).toBe('conflict');
+    expect(outcome(report, 'sector')).toBe('conflict');
+  });
+
+  it('treats check bounds as inclusive', () => {
+    const at = (amount: number) => outcome(matchProfile(vc, query({ check: { amount, currency: 'USD' } })), 'check');
+    expect(at(249999)).toBe('conflict');
+    expect(at(250000)).toBe('match');
+    expect(at(1500000)).toBe('match');
+    expect(at(1500001)).toBe('conflict');
+  });
+
+  it('does not convert currencies', () => {
+    const report = matchProfile(vc, query({ check: { amount: 500000, currency: 'EUR' } }));
+    expect(outcome(report, 'check')).toBe('confirm');
+    expect(finding(report, 'check').summary).toContain('does not define a conversion');
+  });
+
+  it('describes an open inbound policy', () => {
+    const { approach } = matchProfile(vc, query());
+    expect(approach.url).toBe('https://halcyon.example/pitch');
+    expect(approach.evidence[0]).toEqual({ path: 'inbound.policy', value: 'open' });
+  });
+});
+
+describe('matching the other examples', () => {
+  it('uses region membership for the angel example', () => {
+    const angel = load('angel');
+    const inEurope = matchProfile(angel, query({ country: 'DE', stage: 'pre-seed', sectors: ['climate'], check: { amount: 25000, currency: 'EUR' } }));
+    expect(inEurope.counts.conflict).toBe(0);
+    expect(finding(inEurope, 'geography').summary).toContain('Europe');
+    expect(outcome(inEurope, 'exclusions')).toBe('confirm');
+    expect(inEurope.approach.summary).toContain('introduction');
+    expect(inEurope.approach.url).toBeUndefined();
+
+    expect(outcome(matchProfile(angel, query({ country: 'US' })), 'geography')).toBe('conflict');
+  });
+
+  it('treats "any" as a match and an empty exclusions list as a statement', () => {
+    const report = matchProfile(load('multi-stage'), query({ country: 'NG', stage: 'growth', sectors: ['space'], check: { amount: 20000000, currency: 'USD' } }));
+    expect(report.counts).toEqual({ match: 7, conflict: 0, confirm: 0 });
+  });
+
+  it('never presents a closed fund as a fit', () => {
+    const report = matchProfile(load('closed-fund'), query({ country: 'GB', sectors: ['healthcare'], check: { amount: 200000, currency: 'GBP' } }));
+    expect(outcome(report, 'status')).toBe('conflict');
+    expect(report.approach.summary).toContain('Do not pitch');
+  });
+});
+
+describe('missing criteria need confirmation', () => {
+  it('reports absent fields as unconfirmed, never as matches', () => {
+    const report = matchProfile(profile({}), query());
+    expect(outcome(report, 'stage')).toBe('confirm');
+    expect(outcome(report, 'sector')).toBe('confirm');
+    expect(outcome(report, 'geography')).toBe('confirm');
+    expect(outcome(report, 'check')).toBe('confirm');
+    expect(outcome(report, 'exclusions')).toBe('confirm');
+    expect(report.approach.summary).toContain('does not say');
+  });
+
+  it('handles one-sided check ranges', () => {
+    const minOnly = profile({ check: { currency: 'USD', min: 100000 } });
+    expect(outcome(matchProfile(minOnly, query()), 'check')).toBe('match');
+    expect(finding(matchProfile(minOnly, query()), 'check').summary).toContain('No maximum is published');
+    expect(outcome(matchProfile(minOnly, query({ check: { amount: 50000, currency: 'USD' } })), 'check')).toBe('conflict');
+
+    const maxOnly = profile({ check: { currency: 'USD', max: 100000 } });
+    expect(outcome(matchProfile(maxOnly, query()), 'check')).toBe('conflict');
+    expect(outcome(matchProfile(maxOnly, query({ check: { amount: 50000, currency: 'USD' } })), 'check')).toBe('match');
+  });
+
+  it('asks for confirmation when sectors are outside the recommended vocabulary', () => {
+    const custom = profile({ sectors: ['payments-infrastructure'] });
+    expect(outcome(matchProfile(custom, query()), 'sector')).toBe('confirm');
+  });
+
+  it('skips the sector comparison when the founder gives no sector', () => {
+    const { sectors: _removed, ...rest } = query();
+    expect(matchProfile(load('vc'), rest).findings.map((entry) => entry.criterion)).not.toContain('sector');
+  });
+
+  it('flags stale profiles and paused investors', () => {
+    const stale = profile({ last_reviewed: '2025-06-01' });
+    expect(outcome(matchProfile(stale, query()), 'freshness')).toBe('confirm');
+    expect(outcome(matchProfile(profile({ status: 'paused' }), query()), 'status')).toBe('conflict');
+  });
+
+  it('asks for confirmation on unrecognised country codes', () => {
+    expect(outcome(matchProfile(profile({ geography: ['US'] }), query({ country: 'ZZ' })), 'geography')).toBe('confirm');
+    expect(outcome(matchProfile(profile({ geography: ['UK'] }), query({ country: 'GB' })), 'geography')).toBe('confirm');
+  });
+});

@@ -1,0 +1,20 @@
+{
+  "name": "@fundspec/website",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The fundspec.org static site.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fundspec/validator": "^0.1.0",
+    "astro": "^7.5.2"
+  }
+}

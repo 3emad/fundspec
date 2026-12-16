@@ -1,0 +1,28 @@
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Old Harbour Example Fund I",
+  "website": "https://oldharbour.example",
+  "investor_type": "vc",
+  "status": "closed",
+  "stages": [
+    "seed"
+  ],
+  "sectors": [
+    "healthcare"
+  ],
+  "geography": [
+    "GB",
+    "IE"
+  ],
+  "check": {
+    "currency": "GBP",
+    "min": 100000,
+    "max": 750000
+  },
+  "thesis": "Fund I is fully deployed. We continue to support existing portfolio companies and are not making new investments.",
+  "inbound": {
+    "policy": "closed"
+  },
+  "last_reviewed": "2026-10-02"
+}

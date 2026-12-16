@@ -1,0 +1,386 @@
+import { describe, expect, it } from 'vitest';
+import schema from '../../spec/v0.1/schema.json';
+import {
+  INBOUND_POLICIES,
+  INVESTOR_TYPES,
+  REGION_CODES,
+  SCHEMA_URL,
+  STAGES,
+  STATUSES,
+  SUPPORTED_VERSION,
+  formatProfile,
+  pointerToPath,
+  validateProfile,
+  validateText,
+  type Issue,
+} from '../src/index.ts';
+import { INVALID_EXAMPLES, TODAY, VALID_EXAMPLES, minimal, read } from './helpers.ts';
+
+const options = { today: TODAY };
+const check = (value: unknown) => validateProfile(value, options);
+const codes = (issues: Issue[]) => issues.map((entry) => `${entry.severity}:${entry.code}@${entry.pointer}`);
+const errors = (value: unknown) => codes(check(value).issues.filter((entry) => entry.severity === 'error'));
+const warnings = (value: unknown) => codes(check(value).issues.filter((entry) => entry.severity === 'warning'));
+
+describe('valid example profiles', () => {
+  it('finds the examples', () => {
+    expect(VALID_EXAMPLES).toEqual(['angel.json', 'closed-fund.json', 'multi-stage.json', 'vc.json']);
+  });
+
+  it.each(VALID_EXAMPLES)('%s is valid with no warnings', (name) => {
+    const result = validateText(read(`examples/${name}`), options);
+    expect(result.issues).toEqual([]);
+    expect(result.valid).toBe(true);
+    expect(result.version).toBe('0.1');
+    expect(result.profile).toBeDefined();
+  });
+
+  it.each(VALID_EXAMPLES)('%s is written in canonical form', (name) => {
+    const text = read(`examples/${name}`);
+    expect(formatProfile(JSON.parse(text))).toBe(text);
+  });
+
+  it.each(VALID_EXAMPLES)('%s uses a reserved example domain', (name) => {
+    const profile = JSON.parse(read(`examples/${name}`));
+    expect(new URL(profile.website).hostname).toMatch(/\.example$/);
+    if (profile.inbound?.apply_url) expect(new URL(profile.inbound.apply_url).hostname).toMatch(/\.example$/);
+  });
+
+  it('accepts the smallest possible profile', () => {
+    expect(check(minimal()).issues).toEqual([]);
+  });
+});
+
+describe('invalid fixtures', () => {
+  const expected: Record<string, string[]> = {
+    'bad-date.json': ['error:date-format@/last_reviewed'],
+    'empty-and-unrestricted.json': [
+      'error:empty-list@/stages',
+      'error:criterion-string@/sectors',
+      'error:geography-format@/geography/0',
+      'error:geography-format@/geography/1',
+    ],
+    'malformed.json': ['error:invalid-json@'],
+    'min-greater-than-max.json': ['error:check-min-greater-than-max@/check/min'],
+    'missing-required.json': ['error:required@/name', 'error:required@/last_reviewed'],
+    'unsupported-version.json': ['error:version-unsupported@/fundspec'],
+    'version-as-number.json': ['error:version-not-string@/fundspec'],
+    'wrong-vocabulary.json': [
+      'error:unknown-field@/stage_focus',
+      'error:url-not-https@/website',
+      'error:not-in-vocabulary@/stages/0',
+      'error:not-in-vocabulary@/stages/1',
+      'error:currency-format@/check/currency',
+      'error:amount-type@/check/min',
+    ],
+  };
+
+  it('has an expectation for every fixture', () => {
+    expect(Object.keys(expected).sort()).toEqual(INVALID_EXAMPLES);
+  });
+
+  it.each(INVALID_EXAMPLES)('%s is rejected for the documented reasons', (name) => {
+    const result = validateText(read(`examples/invalid/${name}`), options);
+    expect(result.valid).toBe(false);
+    expect(result.profile).toBeUndefined();
+    expect(codes(result.issues).sort()).toEqual([...expected[name]!].sort());
+    for (const entry of result.issues) {
+      expect(entry.message.length).toBeGreaterThan(10);
+      expect(entry.fix.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('suggests concrete fixes', () => {
+    const result = validateText(read('examples/invalid/wrong-vocabulary.json'), options);
+    const fix = (pointer: string) => result.issues.find((entry) => entry.pointer === pointer)?.fix;
+    expect(fix('/stages/0')).toContain('Did you mean "seed"?');
+    expect(fix('/website')).toContain('"https://halcyon.example"');
+    expect(fix('/check/currency')).toContain('"USD"');
+    expect(fix('/stage_focus')).toContain('"extensions"');
+    expect(fix('/check/min')).toContain('250000');
+  });
+});
+
+describe('malformed JSON', () => {
+  it('reports the line and column of a trailing comma', () => {
+    const result = validateText(read('examples/invalid/malformed.json'), options);
+    const [issue] = result.issues;
+    expect(issue).toMatchObject({ stage: 'parse', code: 'invalid-json', line: 11, column: 3 });
+    expect(issue!.fix).toContain('trailing comma');
+    expect(result.version).toBeNull();
+  });
+
+  it.each([
+    ['', 'empty'],
+    ['   \n', 'empty'],
+    ['[]', 'not-an-object'],
+    ['"fund"', 'not-an-object'],
+    ['null', 'not-an-object'],
+    ['42', 'not-an-object'],
+    ['{', 'invalid-json'],
+    ["{'fundspec': '0.1'}", 'invalid-json'],
+    ['{"fundspec": "0.1", // comment\n}', 'invalid-json'],
+    ['{fundspec: "0.1"}', 'invalid-json'],
+    ['{“fundspec”: “0.1”}', 'invalid-json'],
+  ])('rejects %j as %s', (text, code) => {
+    const result = validateText(text, options);
+    expect(result.valid).toBe(false);
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]).toMatchObject({ stage: 'parse', code, severity: 'error' });
+  });
+
+  it('gives a specific fix for common mistakes', () => {
+    const fix = (text: string) => validateText(text, options).issues[0]!.fix;
+    expect(fix("{'fundspec': '0.1'}")).toContain('double quotes');
+    expect(fix('{"fundspec": "0.1", // comment\n}')).toContain('comment');
+    expect(fix('{“fundspec”: “0.1”}')).toContain('curly quotes');
+    expect(fix('{"fundspec": "0.1"')).toContain('ends early');
+    expect(validateText('{\n  "a": 1\n  "b": 2\n}', options).issues[0]).toMatchObject({ line: 3, column: 3 });
+    expect(validateText('{"a": 01}', options).issues[0]).toMatchObject({ line: 1, column: 8 });
+    expect(validateText('{"a": "x"} extra', options).issues[0]).toMatchObject({ line: 1, column: 12 });
+    expect(fix('{fundspec: "0.1"}')).toContain('double quotes around property names');
+  });
+
+  it('accepts a leading byte order mark', () => {
+    expect(validateText(`﻿${JSON.stringify(minimal())}`, options).valid).toBe(true);
+  });
+
+  it('rejects documents over 64 KiB', () => {
+    const big = minimal({ extensions: { 'test.example': { padding: 'x'.repeat(70_000) } } });
+    const result = validateText(JSON.stringify(big), options);
+    expect(result.valid).toBe(false);
+    expect(codes(result.issues)).toEqual(['error:too-large@']);
+  });
+});
+
+describe('version handling', () => {
+  it('requires a version', () => {
+    const { fundspec: _removed, ...rest } = minimal();
+    expect(errors(rest)).toEqual(['error:version-missing@/fundspec']);
+  });
+
+  it.each([0.1, 1, null, true, ['0.1'], { major: 0 }])('rejects the non-string version %j', (version) => {
+    const result = check(minimal({ fundspec: version }));
+    expect(codes(result.issues)).toEqual(['error:version-not-string@/fundspec']);
+    expect(result.version).toBeNull();
+  });
+
+  it.each(['0.2', '1.0', '0.1.0', '0.10', 'v0.1', '0.1 ', ''])('refuses the unsupported version %j', (version) => {
+    const result = check(minimal({ fundspec: version }));
+    expect(codes(result.issues)).toEqual(['error:version-unsupported@/fundspec']);
+    expect(result.version).toBe(version);
+    expect(result.profile).toBeUndefined();
+  });
+
+  it('does not report schema problems for a version it cannot read', () => {
+    const result = check({ fundspec: '9.0', anything: [1, 2, 3] });
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]!.stage).toBe('version');
+    expect(result.issues[0]!.message).toContain('Nothing else in the profile was checked');
+  });
+
+  it('accepts only the published schema reference', () => {
+    expect(check(minimal({ $schema: SCHEMA_URL })).valid).toBe(true);
+    expect(errors(minimal({ $schema: 'https://fundspec.org/schema/v0.2.json' }))).toEqual(['error:schema-reference@/$schema']);
+  });
+
+  it('declares the supported version', () => {
+    expect(SUPPORTED_VERSION).toBe('0.1');
+    expect(schema.properties.fundspec.const).toBe(SUPPORTED_VERSION);
+    expect(schema.$id).toBe(SCHEMA_URL);
+  });
+});
+
+describe('check range', () => {
+  const withCheck = (value: unknown) => minimal({ check: value });
+
+  it.each([
+    [{ currency: 'USD', min: 100, max: 100 }],
+    [{ currency: 'USD', min: 0, max: 1 }],
+    [{ currency: 'USD', min: 250000 }],
+    [{ currency: 'EUR', max: 50000 }],
+    [{ currency: 'JPY', min: 10000000, max: 500000000 }],
+  ])('accepts %j', (value) => {
+    expect(check(withCheck(value)).issues).toEqual([]);
+  });
+
+  it('rejects a minimum greater than the maximum', () => {
+    expect(errors(withCheck({ currency: 'USD', min: 101, max: 100 }))).toEqual(['error:check-min-greater-than-max@/check/min']);
+  });
+
+  it('rejects a currency with no amount', () => {
+    expect(errors(withCheck({ currency: 'USD' }))).toEqual(['error:check-empty@/check']);
+  });
+
+  it('rejects an amount with no currency', () => {
+    expect(errors(withCheck({ min: 1, max: 2 }))).toEqual(['error:required@/check/currency']);
+  });
+
+  it.each([
+    [{ currency: 'USD', min: -1 }, 'error:amount-range@/check/min'],
+    [{ currency: 'USD', max: 0 }, 'error:amount-range@/check/max'],
+    [{ currency: 'USD', min: 0.5 }, 'error:amount-type@/check/min'],
+    [{ currency: 'USD', max: '1500000' }, 'error:amount-type@/check/max'],
+    [{ currency: 'USD', min: 1, typical: 5 }, 'error:unknown-field@/check/typical'],
+    [{ currency: '$', min: 1 }, 'error:currency-format@/check/currency'],
+    [{ currency: 'usd', min: 1 }, 'error:currency-format@/check/currency'],
+  ])('rejects %j', (value, expected) => {
+    expect(errors(withCheck(value))).toEqual([expected]);
+  });
+
+  it('warns about a currency code that is not in ISO 4217', () => {
+    const result = check(withCheck({ currency: 'ZZZ', min: 1 }));
+    expect(result.valid).toBe(true);
+    expect(codes(result.issues)).toEqual(['warning:currency-unknown@/check/currency']);
+  });
+});
+
+describe('missing and unrestricted criteria', () => {
+  it.each(['stages', 'sectors', 'geography'])('%s may be absent, "any" or a list', (field) => {
+    const list = { stages: ['seed'], sectors: ['fintech'], geography: ['US'] }[field];
+    expect(check(minimal()).valid).toBe(true);
+    expect(check(minimal({ [field]: 'any' })).issues).toEqual([]);
+    expect(check(minimal({ [field]: list })).issues).toEqual([]);
+  });
+
+  it.each(['stages', 'sectors', 'geography'])('%s rejects an empty list', (field) => {
+    expect(errors(minimal({ [field]: [] }))).toEqual([`error:empty-list@/${field}`]);
+  });
+
+  it.each(['stages', 'sectors', 'geography'])('%s rejects other strings, null and numbers', (field) => {
+    expect(errors(minimal({ [field]: 'all' }))).toEqual([`error:criterion-string@/${field}`]);
+    expect(errors(minimal({ [field]: 'Any' }))).toEqual([`error:criterion-string@/${field}`]);
+    expect(errors(minimal({ [field]: null }))).toEqual([`error:criterion-type@/${field}`]);
+    expect(errors(minimal({ [field]: 3 }))).toEqual([`error:criterion-type@/${field}`]);
+  });
+
+  it('rejects duplicates', () => {
+    expect(errors(minimal({ stages: ['seed', 'seed'] }))).toEqual(['error:duplicate-item@/stages/1']);
+  });
+
+  it('treats an empty exclusions list as a statement, not an error', () => {
+    expect(check(minimal({ exclusions: [] })).issues).toEqual([]);
+    expect(errors(minimal({ exclusions: [''] }))).toEqual(['error:empty-text@/exclusions/0']);
+  });
+
+  it('accepts sector slugs outside the recommended list', () => {
+    expect(check(minimal({ sectors: ['quantum-computing', 'b2b'] })).issues).toEqual([]);
+    expect(errors(minimal({ sectors: ['Developer Tools'] }))).toEqual(['error:sector-format@/sectors/0']);
+  });
+
+  it('accepts every region code and rejects others', () => {
+    expect(check(minimal({ geography: [...REGION_CODES] })).issues).toEqual([]);
+    expect(errors(minimal({ geography: ['001'] }))).toEqual(['error:geography-format@/geography/0']);
+    expect(errors(minimal({ geography: ['us'] }))).toEqual(['error:geography-format@/geography/0']);
+  });
+
+  it('warns about unknown and redundant country codes', () => {
+    expect(warnings(minimal({ geography: ['UK'] }))).toEqual(['warning:country-unknown@/geography/0']);
+    expect(warnings(minimal({ geography: ['150', 'FR'] }))).toEqual(['warning:country-covered-by-region@/geography/1']);
+    expect(check(minimal({ geography: ['UK'] })).valid).toBe(true);
+  });
+});
+
+describe('dates', () => {
+  it('rejects a review date in the future, allowing one day for time zones', () => {
+    expect(errors(minimal({ last_reviewed: '2026-12-18' }))).toEqual(['error:last-reviewed-in-future@/last_reviewed']);
+    expect(check(minimal({ last_reviewed: '2026-12-17' })).issues).toEqual([]);
+    expect(check(minimal({ last_reviewed: TODAY })).issues).toEqual([]);
+  });
+
+  it('warns when the review date is more than 365 days old', () => {
+    expect(check(minimal({ last_reviewed: '2025-12-16' })).issues).toEqual([]);
+    const stale = check(minimal({ last_reviewed: '2025-12-15' }));
+    expect(stale.valid).toBe(true);
+    expect(codes(stale.issues)).toEqual(['warning:last-reviewed-stale@/last_reviewed']);
+  });
+
+  it.each(['2026-02-30', '2026-13-01', '12/01/2026', '2026-12-01T00:00:00Z', '2026-1-5', 20261201])('rejects %j', (value) => {
+    const result = check(minimal({ last_reviewed: value }));
+    expect(result.valid).toBe(false);
+    expect(result.issues[0]!.pointer).toBe('/last_reviewed');
+  });
+});
+
+describe('URLs, inbound and other fields', () => {
+  it.each([
+    ['http://test.example', 'error:url-not-https@/website'],
+    ['test.example', 'error:url-not-https@/website'],
+    ['https://test.example/?utm=1', 'error:website-not-canonical@/website'],
+    ['https://test.example/#team', 'error:website-not-canonical@/website'],
+    ['https://user:pass@test.example', 'error:url-credentials@/website'],
+    ['https://', 'error:url-format@/website'],
+  ])('rejects the website %j', (website, expected) => {
+    expect(errors(minimal({ website }))).toEqual([expected]);
+  });
+
+  it('accepts a website with a path', () => {
+    expect(check(minimal({ website: 'https://bigco.example/ventures' })).issues).toEqual([]);
+  });
+
+  it('requires a policy when inbound is present', () => {
+    expect(errors(minimal({ inbound: {} }))).toEqual(['error:required@/inbound/policy']);
+    expect(errors(minimal({ inbound: { policy: 'cold' } }))).toEqual(['error:not-in-vocabulary@/inbound/policy']);
+    expect(errors(minimal({ inbound: { policy: 'open', apply_url: 'mailto:hi@test.example' } }))).toEqual([
+      'error:url-not-https@/inbound/apply_url',
+    ]);
+  });
+
+  it('warns about contradictory inbound settings', () => {
+    expect(warnings(minimal({ inbound: { policy: 'closed', apply_url: 'https://test.example/apply' } }))).toEqual([
+      'warning:inbound-closed-with-url@/inbound/apply_url',
+    ]);
+    expect(warnings(minimal({ status: 'closed', inbound: { policy: 'open' } }))).toEqual([
+      'warning:inbound-open-while-not-investing@/inbound/policy',
+    ]);
+  });
+
+  it('rejects unknown fields and suggests the nearest known one', () => {
+    const result = check(minimal({ investor_typ: 'vc', notes: 'hello' }));
+    expect(codes(result.issues)).toEqual(['error:unknown-field@/investor_typ', 'error:unknown-field@/notes']);
+    expect(result.issues[0]!.fix).toContain('"investor_type"');
+    expect(result.issues[1]!.fix).toContain('"extensions"');
+  });
+
+  it('accepts extensions keyed by a domain name', () => {
+    expect(check(minimal({ extensions: { 'test.example': { anything: [1, { nested: true }] } } })).issues).toEqual([]);
+    expect(errors(minimal({ extensions: { myExtension: {} } }))).toEqual(['error:extension-key@/extensions/myExtension']);
+    expect(errors(minimal({ extensions: { 'test.example': 'text' } }))).toEqual(['error:extension-not-object@/extensions/test.example']);
+  });
+
+  it('enforces length limits', () => {
+    expect(errors(minimal({ thesis: 'x'.repeat(2001) }))).toEqual(['error:text-too-long@/thesis']);
+    expect(errors(minimal({ name: '' }))).toEqual(['error:empty-text@/name']);
+    expect(check(minimal({ thesis: 'x'.repeat(2000) })).valid).toBe(true);
+  });
+
+  it('reports schema and semantic problems together', () => {
+    const result = check(minimal({ stages: [], check: { currency: 'USD', min: 5, max: 1 } }));
+    expect(codes(result.issues)).toEqual(['error:empty-list@/stages', 'error:check-min-greater-than-max@/check/min']);
+  });
+});
+
+describe('vocabularies match the schema', () => {
+  it('uses the same enums as spec/v0.1/schema.json', () => {
+    expect([...INVESTOR_TYPES]).toEqual(schema.properties.investor_type.enum);
+    expect([...STATUSES]).toEqual(schema.properties.status.enum);
+    expect([...STAGES]).toEqual(schema.properties.stages.else.items.enum);
+    expect([...INBOUND_POLICIES]).toEqual(schema.properties.inbound.properties.policy.enum);
+  });
+
+  it('uses the same region codes as the schema pattern', () => {
+    const pattern = schema.properties.geography.else.items.pattern;
+    const inPattern = pattern.match(/\d{3}/g)!.sort();
+    expect([...REGION_CODES].sort()).toEqual(inPattern);
+  });
+});
+
+describe('paths', () => {
+  it('formats JSON Pointers for display', () => {
+    expect(pointerToPath('')).toBe('(document)');
+    expect(pointerToPath('/check/min')).toBe('check.min');
+    expect(pointerToPath('/stages/1')).toBe('stages[1]');
+    expect(pointerToPath('/extensions/test.example')).toBe('extensions["test.example"]');
+    expect(pointerToPath('/$schema')).toBe('$schema');
+  });
+});

@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "types": ["node", "astro/client"]
+  },
+  "include": [".astro/types.d.ts", "src", "test"],
+  "exclude": ["dist"]
+}

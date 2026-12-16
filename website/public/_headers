@@ -1,0 +1,23 @@
+# Cloudflare Pages response headers. See README.md, "Deployment".
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+
+# The schema and the example profiles are public data that tools fetch from
+# other origins, so they are readable cross-origin. GET only, no credentials.
+/schema/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+/examples/*
+  Access-Control-Allow-Origin: *
+
+/llms.txt
+  Access-Control-Allow-Origin: *
+
+/spec/v0.1/fundspec.md
+  Access-Control-Allow-Origin: *
+  Content-Type: text/markdown; charset=utf-8

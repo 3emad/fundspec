@@ -1,0 +1,40 @@
+---
+/**
+ * A block of code with a filename, a copy button and an optional download
+ * link. JSON is highlighted at build time; the copy button reads the text
+ * back out of the block, so what is copied is exactly what is shown.
+ */
+import { escapeHtml, highlightJson } from '../lib/highlight.ts';
+
+interface Props {
+  code: string;
+  id: string;
+  name: string;
+  lang?: 'json' | 'text';
+  /** URL of the same content as a file. Adds a download link. */
+  href?: string;
+  /** Filename the download is saved as. */
+  saveAs?: string;
+  /** What the block contains, for the button labels. */
+  label?: string;
+}
+
+const { code, id, name, lang = 'json', href, saveAs, label = name } = Astro.props;
+const body = code.replace(/\n$/, '');
+const html = lang === 'json' ? highlightJson(body) : escapeHtml(body);
+---
+
+<div class="code">
+  <div class="code-head">
+    <span class="name">{name}</span>
+    <span class="tools">
+      <button type="button" class="button quiet" data-copy={id} aria-label={`Copy ${label}`}>Copy</button>
+      {href && (
+        <a class="button quiet" href={href} download={saveAs ?? true} aria-label={`Download ${label}${saveAs ? ` as ${saveAs}` : ''}`}>
+          Download
+        </a>
+      )}
+    </span>
+  </div>
+  <pre tabindex="0" aria-label={label}><code id={id} set:html={html} /></pre>
+</div>

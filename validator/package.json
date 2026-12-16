@@ -1,0 +1,16 @@
+{
+  "name": "@fundspec/validator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reference validator and matcher for FundSpec v0.1 investor profiles.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./match": "./src/match.ts",
+    "./vocab": "./src/vocab.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  }
+}

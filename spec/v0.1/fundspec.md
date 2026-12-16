@@ -1,0 +1,659 @@
+# FundSpec v0.1
+
+- **Status:** Draft for public comment
+- **Version:** 0.1
+- **Schema:** <https://fundspec.org/schema/v0.1.json>
+- **Discussion:** <https://github.com/fundspec/fundspec/issues>
+
+FundSpec lets an investor publish a machine-readable profile of who they invest in, at a predictable address on their own domain, so that software acting for a founder can work out whether the investor is a plausible fit for a round and how the investor wants to be approached.
+
+## Status of this document
+
+This is a proposed convention, published for comment. It may change in incompatible ways before version 1.0.
+
+- The well-known path used here is **not registered** with IANA under RFC 8615. Registration may be sought once the format is stable.
+- No AI agent, search engine or other product is known to consume these profiles by default. Publishing one does not make an investor discoverable anywhere in particular.
+- FundSpec is not endorsed by any standards body, regulator or investor association.
+- There is no registry of profiles. This document defines a file format and where to put it, nothing more.
+
+Comments and proposed changes are welcome in the [issue tracker](https://github.com/fundspec/fundspec/issues). The process for changing this document is described in [spec/PROCESS.md](https://github.com/fundspec/fundspec/blob/main/spec/PROCESS.md).
+
+## Introduction
+
+Founders increasingly ask software to help answer three questions: which investors fit this round, why, and how should each be approached? Today that software has to infer the answers from marketing pages, portfolio lists and third-party databases, all of which are incomplete and frequently out of date.
+
+A FundSpec profile is the investor's own statement of its criteria, in a form that does not need to be inferred.
+
+### Goals
+
+- An investor can create, validate and publish a profile in a few minutes, by hand, with no account and no software to install.
+- A consumer can decide whether a published criterion covers a given round, rules it out, or leaves the question open, and can point to the exact field that supports that decision.
+- The format says clearly when something is *not stated*, so that silence is never mistaken for a yes or a no.
+
+### Non-goals
+
+- Verifying who published a profile or whether its claims are true.
+- Ranking investors, scoring fit or predicting outcomes.
+- Describing portfolio companies, fund performance, team members or legal terms.
+- Carrying anything addressed to the reader as an instruction. A profile is data.
+
+## Conformance
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY" and "OPTIONAL" in this document are to be interpreted as described in BCP 14 (RFC 2119 and RFC 8174) when, and only when, they appear in all capitals.
+
+Everything in this document is normative except the sections titled Introduction, Examples and Deferred to later versions, and any text marked as a note.
+
+A **profile** conforms to this version if it satisfies every requirement placed on profiles here, including the [JSON Schema](https://fundspec.org/schema/v0.1.json) and the [semantic rules](#semantic-rules). Where the schema and this document disagree, this document governs and the disagreement is a defect to be reported.
+
+A **publisher** or **consumer** conforms if it satisfies every requirement placed on its role.
+
+## Definitions
+
+- **Investor:** A person or organisation that invests in companies and is described by a profile.
+- **Profile:** A JSON document describing one investor, in the format defined here.
+- **Publisher:** Whoever controls the investor's domain and serves the profile from it.
+- **Consumer:** Software that retrieves a profile and acts on it. An AI agent working for a founder is a consumer. So is a validator.
+- **Criterion:** A member of a profile that limits which companies the investor backs: `stages`, `sectors`, `geography`, `check` or `exclusions`.
+- **Round:** A single financing of a company, usually made up of checks from several investors.
+- **Check:** The amount one investor puts into one round. A check is not the size of the round.
+- **Not stated:** The profile says nothing about a criterion, because the member is absent.
+- **Unrestricted:** The profile says explicitly that a criterion places no limit, with the value `"any"`.
+
+## Discovery
+
+### Location
+
+A publisher MUST serve the profile at the path `/.well-known/fund.json` on the investor's own host:
+
+```text
+https://<investor-domain>/.well-known/fund.json
+```
+
+The host SHOULD be the host named in the profile's [`website`](#website) member. A consumer that knows only an investor's website derives the profile URL by replacing the path, query and fragment of that website's URL with `/.well-known/fund.json`.
+
+A host describes exactly one investor. See [Deferred to later versions](#deferred-to-later-versions) for firms with several funds.
+
+### Transport and media type
+
+- A publisher MUST serve the profile over HTTPS. A consumer MUST NOT retrieve a profile over plain HTTP and MUST NOT accept a certificate it would not accept for any other request.
+- A publisher MUST serve the profile with status `200` and the media type `application/json`. A consumer SHOULD accept any media type whose structured syntax is JSON and MUST NOT treat a response of any other type, such as an HTML error page, as a profile.
+- The profile MUST be encoded as UTF-8. A consumer MUST ignore a leading byte order mark.
+- A publisher MUST NOT require cookies, credentials, a particular `User-Agent` or script execution to retrieve the profile.
+
+### Redirects
+
+A publisher MAY redirect the well-known URL, for example from an apex domain to `www`. A consumer:
+
+- SHOULD follow up to three redirects and MUST NOT follow more than five;
+- MUST NOT follow a redirect to a URL that is not HTTPS;
+- MUST treat the host it *first* requested as the host that published the profile. A redirect to another host does not transfer that role.
+
+### Size
+
+A profile MUST NOT exceed 65,536 bytes. A consumer SHOULD stop reading after 65,536 bytes and treat a longer response as [unavailable](#unavailable-profiles).
+
+### Caching
+
+- A publisher SHOULD send a `Cache-Control` header with a `max-age` of no more than 86,400 seconds (one day), so that changes reach consumers promptly.
+- A consumer SHOULD honour HTTP caching headers, and SHOULD NOT request the same profile more than once an hour whatever the headers say.
+- A consumer SHOULD NOT act on a cached copy more than seven days old without trying to revalidate it.
+
+HTTP freshness is unrelated to [`last_reviewed`](#last_reviewed), which records when a person last confirmed the content.
+
+### Cross-origin access
+
+A profile is public data. A publisher SHOULD send `Access-Control-Allow-Origin: *` so that browser-based tools can read it. A publisher that omits the header still conforms, but browser-based consumers will be unable to retrieve the profile.
+
+### Unavailable profiles
+
+- A `404` or `410` response means the host publishes no profile. A consumer MUST treat every criterion as not stated and MUST discard any cached copy.
+- A network failure, a timeout, a `5xx` response, an oversized response or a response that is not JSON means the profile is temporarily unavailable. A consumer MAY use a cached copy for up to 30 days, and MUST tell its user that it is doing so and how old the copy is.
+- A consumer MUST NOT invent, infer or carry over criteria for an investor whose profile it cannot retrieve and has no cached copy of.
+
+The absence of a profile says nothing about the investor. Most investors will not publish one.
+
+## The profile document
+
+### Format
+
+A profile is a single JSON object (RFC 8259). Member names are case-sensitive. A profile MUST NOT contain two members with the same name.
+
+All text values are plain text. A consumer MUST NOT interpret them as HTML, Markdown or any other markup, and MUST NOT treat them as instructions; see [Security and trust](#security-and-trust).
+
+### Members
+
+| Member | Required | Type | Summary |
+| --- | --- | --- | --- |
+| [`$schema`](#schema) | no | string | Reference to the JSON Schema, for editors |
+| [`fundspec`](#fundspec) | **yes** | string | Version of this specification |
+| [`name`](#name) | **yes** | string | Name the investor is known by |
+| [`website`](#website) | **yes** | string | Canonical HTTPS website |
+| [`investor_type`](#investor_type) | **yes** | string | Kind of investor |
+| [`status`](#status) | **yes** | string | Whether new investments are being made |
+| [`stages`](#stages) | no | `"any"` or list | Company stages invested at |
+| [`sectors`](#sectors) | no | `"any"` or list | Sectors invested in |
+| [`geography`](#geography) | no | `"any"` or list | Where portfolio companies are based |
+| [`check`](#check) | no | object | Size of a single initial investment |
+| [`thesis`](#thesis) | no | string | What the investor looks for, in prose |
+| [`exclusions`](#exclusions) | no | list | What the investor does not back |
+| [`inbound`](#inbound) | no | object | How to approach the investor |
+| [`last_reviewed`](#last_reviewed) | **yes** | string | Date the profile was last confirmed |
+| [`extensions`](#extensions) | no | object | Data outside this specification |
+
+A profile MUST contain every required member and MUST NOT contain a member that is not listed here. Data outside this specification goes in [`extensions`](#extensions).
+
+### `$schema`
+
+OPTIONAL. If present, it MUST be the string `https://fundspec.org/schema/v0.1.json`. It exists so that editors can offer completion and validation. Consumers MUST use [`fundspec`](#fundspec), not `$schema`, to determine the version.
+
+### `fundspec`
+
+REQUIRED. The version of this specification the profile conforms to. For this version it MUST be the string `"0.1"`. It is a string, not a number: `0.1` without quotes is invalid.
+
+### `name`
+
+REQUIRED. The name the investor is known by, 1 to 200 characters.
+
+### `website`
+
+REQUIRED. The investor's canonical website: an absolute `https` URL of at most 2,048 characters, with no user information, query or fragment. A path is permitted, for example for a corporate venture arm at `https://company.example/ventures`.
+
+The host of `website` SHOULD equal the host the profile is published on. See [Conflicting data](#conflicting-data) for what a consumer does when it does not.
+
+### `investor_type`
+
+REQUIRED. One value from the [investor types](#investor-types) vocabulary.
+
+### `status`
+
+REQUIRED. One value from the [status](#status-values) vocabulary, saying whether the investor is making new investments. See [Closed and paused investors](#closed-and-paused-investors).
+
+### `stages`
+
+OPTIONAL. Either `"any"` or a non-empty list of distinct values from the [stages](#stage-values) vocabulary. It describes the stage of the round at which the investor makes its *initial* investment in a company. It says nothing about follow-on investments.
+
+### `sectors`
+
+OPTIONAL. Either `"any"` or a non-empty list of up to 50 distinct [sector slugs](#sector-slugs).
+
+### `geography`
+
+OPTIONAL. Either `"any"` or a non-empty list of distinct [geography codes](#geography-codes). It describes where the companies the investor backs are headquartered. It does not describe where the investor is located.
+
+### `check`
+
+OPTIONAL. An object describing the size of a single initial investment by this investor.
+
+| Member | Required | Type | Meaning |
+| --- | --- | --- | --- |
+| `currency` | **yes** | string | ISO 4217 alphabetic code, in capitals |
+| `min` | no | integer | Smallest initial check, inclusive |
+| `max` | no | integer | Largest initial check, inclusive |
+
+At least one of `min` and `max` MUST be present. See [Check range](#check-range) for units and interpretation.
+
+### `thesis`
+
+OPTIONAL. A plain-text statement of what the investor looks for, 1 to 2,000 characters. It is written for people. A consumer MAY show it or summarise it, MUST attribute it to the investor, and MUST NOT derive a match or a conflict from it alone.
+
+### `exclusions`
+
+OPTIONAL. A list of up to 50 distinct plain-text descriptions, each 1 to 200 characters, of what the investor does not invest in. An empty list states that the investor has no exclusions. An absent member means exclusions are not stated.
+
+### `inbound`
+
+OPTIONAL. An object describing how the investor wants to be approached.
+
+| Member | Required | Type | Meaning |
+| --- | --- | --- | --- |
+| `policy` | **yes** | string | One value from the [inbound policies](#inbound-policies) vocabulary |
+| `apply_url` | no | string | Absolute `https` URL of the page or form where founders should apply or get in touch |
+| `notes` | no | string | Plain-text guidance on approaching the investor, 1 to 500 characters |
+
+### `last_reviewed`
+
+REQUIRED. The date on which the investor last confirmed that the profile is accurate, as an ISO 8601 calendar date in the form `YYYY-MM-DD`. It MUST be a real date and MUST NOT be in the future. A publisher SHOULD update it whenever the profile is reviewed, even if nothing else changes.
+
+### `extensions`
+
+OPTIONAL. See [Extensions](#extensions-1).
+
+## Criteria semantics
+
+### Not stated, unrestricted and listed
+
+Each of `stages`, `sectors` and `geography` is in exactly one of three states:
+
+| The member is | It means | A consumer concludes |
+| --- | --- | --- |
+| absent | **Not stated.** The investor has not said. | Nothing. The question needs confirmation. |
+| `"any"` | **Unrestricted.** The investor says this criterion places no limit. | Every value is covered. |
+| a non-empty list | **Listed.** The investor backs these values. | Listed values are covered; others are not. |
+
+An empty list is invalid, because it could be read as either "nothing" or "no restriction".
+
+A consumer MUST NOT treat a criterion that is not stated as unrestricted, and MUST NOT treat it as a conflict.
+
+For `exclusions`, an absent member means not stated and an empty list means the investor states it has none.
+
+### Check range
+
+- Amounts are whole units of `currency`: `250000` with `"currency": "USD"` means two hundred and fifty thousand US dollars. Amounts are never in thousands, millions or minor units such as cents.
+- Amounts MUST be JSON integers from 0 to 9,007,199,254,740,991. `max` MUST be at least 1.
+- Both bounds are **inclusive**. A check equal to `min` or to `max` is within the range.
+- `min` MUST NOT be greater than `max`. They MAY be equal.
+- If only one bound is present, the other is not stated. It is not zero and it is not unlimited.
+- The range describes a **single initial check** from this investor. It is not the size of the round, the investor's total commitment over the life of the company, or the size of the fund. A consumer MUST NOT compare it with a round size.
+
+### Closed and paused investors
+
+- `"active"`: the investor is making new investments.
+- `"paused"`: the investor is temporarily not making new investments and expects to resume.
+- `"closed"`: the investor is no longer making new investments, for example because a fund is fully deployed or has been wound up.
+
+A closed or paused investor SHOULD keep publishing its profile with the status changed, so that consumers holding an older copy learn of the change. It MAY keep its criteria as a record of what it backed, and SHOULD set [`inbound.policy`](#inbound) to `"closed"`.
+
+A consumer MUST NOT present an investor whose status is `"closed"` or `"paused"` as a fit for a round, whatever its other criteria say.
+
+## Vocabularies
+
+Values are case-sensitive. Where a vocabulary is closed, a profile MUST NOT use any other value.
+
+### Investor types
+
+Closed vocabulary for [`investor_type`](#investor_type).
+
+| Value | Meaning |
+| --- | --- |
+| `vc` | A venture capital firm investing from pooled funds |
+| `angel` | An individual investing personal capital |
+| `cvc` | The venture arm of an operating company |
+| `family-office` | An office investing one family's capital |
+| `accelerator` | An accelerator or incubator that invests in its participants |
+| `syndicate` | A group of individuals that invests deal by deal |
+| `other` | None of the above |
+
+### Status values
+
+Closed vocabulary for [`status`](#status): `active`, `paused`, `closed`. See [Closed and paused investors](#closed-and-paused-investors).
+
+### Stage values
+
+Closed vocabulary for [`stages`](#stages). A stage names the round the company is raising.
+
+| Value | Meaning |
+| --- | --- |
+| `pre-seed` | The first outside capital, usually before a product is in market |
+| `seed` | A seed round |
+| `series-a` | A Series A round |
+| `series-b` | A Series B round |
+| `series-c` | A Series C round |
+| `growth` | A Series D or later private round |
+
+### Sector slugs
+
+Open vocabulary for [`sectors`](#sectors). A slug is 1 to 50 characters of lowercase ASCII letters, digits and single hyphens, matching `^[a-z0-9]+(-[a-z0-9]+)*$`.
+
+A publisher SHOULD use the recommended slugs below where one fits, and MAY use others where none does.
+
+`ai`, `biotech`, `climate`, `consumer`, `crypto`, `cybersecurity`, `defense`, `developer-tools`, `education`, `energy`, `enterprise-software`, `fintech`, `food-agriculture`, `gaming`, `hardware`, `healthcare`, `industrial`, `marketplaces`, `media`, `mobility`, `real-estate`, `robotics`, `space`
+
+Sectors overlap and companies span several. A consumer comparing a company with a list of slugs:
+
+- MAY report a match when a slug is shared;
+- MAY report a conflict only when no slug is shared and every slug on both sides is a recommended one;
+- otherwise MUST report that the question needs confirmation, because it cannot know what an unrecognised slug covers.
+
+### Geography codes
+
+Vocabulary for [`geography`](#geography). Each value is one of:
+
+- an **ISO 3166-1 alpha-2** country code in capitals, such as `US`, `GB` or `SG`; or
+- one of these **UN M49** region codes, written as three-digit strings:
+
+| Code | Region |
+| --- | --- |
+| `002` | Africa |
+| `019` | Americas |
+| `021` | Northern America |
+| `419` | Latin America and the Caribbean |
+| `142` | Asia |
+| `150` | Europe |
+| `009` | Oceania |
+
+A region covers every country that UN M49 places in it. Two codes that M49 does not place are assigned as Unicode CLDR assigns them: `TW` to Asia and the user-assigned code `XK` to Europe. No other M49 code, including `001` (World), is permitted: write `"any"` instead.
+
+> **Note:** The United Kingdom is `GB`, not `UK`. Political and economic groupings such as the European Union are not regions in M49 and have no code in this version; list the member countries.
+
+A profile MAY list a country and a region that contains it; this is redundant, not an error. A consumer that meets a two-letter code it does not recognise MUST NOT guess what it means.
+
+### Inbound policies
+
+Closed vocabulary for [`inbound.policy`](#inbound).
+
+| Value | Meaning | A consumer advises the founder to |
+| --- | --- | --- |
+| `open` | Unsolicited approaches are welcome | Apply through `apply_url` if present, otherwise through the website |
+| `warm-intro` | The investor wants to be approached through an introduction | Seek an introduction, and not send a cold pitch |
+| `closed` | The investor is not accepting inbound approaches | Not approach the investor |
+
+## Semantic rules
+
+The JSON Schema cannot express every requirement. A profile MUST also satisfy the rules below, and a validator MUST check them separately.
+
+| Rule | Requirement |
+| --- | --- |
+| S1 | If `check.min` and `check.max` are both present, `check.min` MUST NOT be greater than `check.max`. |
+| S2 | `last_reviewed` MUST NOT be later than the current date. A validator SHOULD allow one day of tolerance for time zones. |
+| S3 | `website` MUST NOT contain user information, a query or a fragment. `inbound.apply_url` MUST NOT contain user information. |
+| S4 | The profile MUST NOT exceed 65,536 bytes as served. |
+
+A validator SHOULD additionally warn, without rejecting the profile, when:
+
+- `last_reviewed` is more than 365 days old;
+- a two-letter geography code is not an assigned ISO 3166-1 code, or `check.currency` is not an assigned ISO 4217 code;
+- `inbound.policy` is `"closed"` and `inbound.apply_url` is present;
+- `inbound.policy` is `"open"` and `status` is `"paused"` or `"closed"`.
+
+## Versioning
+
+- Versions have the form `MAJOR.MINOR`. The version is carried in [`fundspec`](#fundspec).
+- **Before 1.0, any new version may be incompatible with the one before it.** A consumer supports a `0.x` version only if it implements exactly that version.
+- From 1.0 onward, a new minor version will only add optional members and vocabulary values, and a consumer that supports `N.x` will be able to read `N.y` for any `y` by ignoring what it does not recognise. Incompatible changes will require a new major version.
+- Editorial corrections that do not change what is valid or what anything means do not change the version. They are recorded in the [change log](https://github.com/fundspec/fundspec/blob/main/CHANGELOG.md).
+- Each version has its own schema URL and its own specification URL, which do not change once published. A host serves one profile, in one version.
+
+## Extensions
+
+Data that this specification does not define MAY be included in the `extensions` member and nowhere else.
+
+- `extensions` is an object. Each key MUST be a lowercase domain name controlled by whoever defined that extension, such as `"example.com"`. Each value MUST be an object, whose contents are up to that party.
+- An extension MUST NOT change the meaning of any member defined here. A profile MUST remain accurate for a consumer that ignores `extensions` entirely.
+- A consumer MUST ignore extensions it does not understand, and MUST NOT reject a profile because of them.
+- Everything in [Security and trust](#security-and-trust) applies to extension data.
+
+An extension that proves widely useful can be proposed for a later version of this specification.
+
+## Processing a profile
+
+This section places requirements on consumers.
+
+### Validation order
+
+A consumer MUST check a profile in this order and stop at the first stage that fails:
+
+1. **Parse.** The response is JSON, and the document is an object.
+2. **Version.** `fundspec` is present, is a string and names a version the consumer supports.
+3. **Schema.** The document satisfies the JSON Schema for that version.
+4. **Semantic rules.** The document satisfies the [semantic rules](#semantic-rules).
+
+A profile that fails any stage is **invalid**. A consumer MUST NOT act on any part of an invalid profile, MUST NOT try to repair it, and SHOULD treat the investor as it would one with no profile, while telling its user that a profile exists and could not be read.
+
+### Unsupported versions
+
+A consumer MUST NOT process a profile whose `fundspec` value it does not support. In particular it MUST NOT validate the profile against the schema of a different version, guess at the meaning of members it recognises, or silently fall back to an earlier interpretation. It SHOULD tell its user which version the profile declares.
+
+### Unknown members
+
+A profile that contains a member not defined in its version is invalid, and validators MUST report it. This catches misspelled members that would otherwise be silently ignored.
+
+> **Note:** A consumer therefore never needs to interpret an unknown member in a `0.1` profile. From 1.0 onward, consumers will ignore unknown members within a major version, as described in [Versioning](#versioning).
+
+### Stale profiles
+
+A profile whose `last_reviewed` date is more than 365 days before the current date is **stale**. A consumer MAY use a stale profile, MUST tell its user that the profile is stale and when it was last reviewed, and MUST treat every match derived from it as needing confirmation.
+
+### Conflicting data
+
+- If the host of `website` is not the host the profile was requested from, and the two are not the same apart from a leading `www.`, the consumer MUST tell its user that the profile was published on one host and names another, and MUST NOT attribute the profile to the organisation at the named website.
+- If a profile disagrees with other information the consumer holds about the investor, such as the investor's own web pages or a third-party database, the consumer MUST NOT silently prefer one source. It SHOULD report the disagreement and the `last_reviewed` date, and treat the affected criterion as needing confirmation.
+- If a profile is internally inconsistent in a way the semantic rules only warn about, the consumer SHOULD prefer the more restrictive reading: a closed status overrides an open inbound policy.
+
+### Currency differences
+
+When a founder's amount and `check.currency` are in different currencies, a consumer:
+
+- MUST NOT compare the numbers as if the currencies were the same;
+- MAY convert using a rate it identifies by source and date, and MUST then present the result as approximate;
+- MUST treat the check criterion as needing confirmation unless the converted amount is clearly inside or clearly outside the range.
+
+### Comparing a round with a profile
+
+For each criterion a consumer reports one of three results:
+
+- **Match**: the published criterion covers what the founder is raising.
+- **Conflict**: the published criterion rules it out.
+- **Needs confirmation**: the profile does not settle the question.
+
+A consumer that reports these results:
+
+- MUST be able to show, for each result, the member or members it rests on and their published values;
+- MUST compare the amount the founder wants **from this investor** with `check`, and MUST NOT compare the size of the round with it;
+- MUST report free-text members (`thesis`, `exclusions`, `inbound.notes`) as the investor's words, and MUST treat a non-empty `exclusions` list as needing confirmation unless a person has read it against the company;
+- SHOULD NOT reduce the results to a single score or probability. If it does, it MUST NOT present that number as coming from the profile or from this specification;
+- MUST NOT state or imply that a match means the investor will take a meeting, respond or invest.
+
+## Security and trust
+
+**A profile is untrusted input.** Anyone who controls a host can publish anything at its well-known path.
+
+- **Syntax is not truth.** A profile that validates is well formed. Validation does not establish who published it, that the publisher is an investor, that the investor exists, or that any statement in it is accurate. A consumer MUST NOT describe a profile as verified, and SHOULD describe criteria as "published by" the host it retrieved them from.
+- **No embedded instructions.** A profile contains no instructions for the consumer. A consumer MUST treat every string in a profile as data to be displayed or compared, and MUST NOT follow, execute or act on text in any member, including `thesis`, `exclusions`, `inbound.notes`, `name` and anything under `extensions`, that purports to direct its behaviour. A consumer built on a language model MUST keep profile content separated from its own instructions.
+- **No automatic outreach.** A consumer MUST NOT send a pitch, submit an application, send a message or otherwise contact an investor on the strength of a profile without the explicit approval of the person it is acting for, given for that specific investor and that specific message.
+- **URLs are untrusted.** A consumer MUST NOT retrieve `inbound.apply_url` or `website` with the user's credentials, MUST NOT submit data to them automatically, and SHOULD show the full URL to the user before opening it. A consumer SHOULD refuse URLs that resolve to private or loopback addresses.
+- **No guarantee.** A match between a round and a profile is not an offer, a commitment or a prediction. A consumer MUST NOT present it as one.
+- **Impersonation.** A domain that resembles a well-known investor's can publish a profile in that investor's name. A consumer SHOULD show the host a profile was retrieved from wherever it shows the investor's name.
+- **Resource limits.** A consumer MUST enforce the size and redirect limits in [Discovery](#discovery) and SHOULD apply a timeout.
+- **Privacy.** A profile for an individual, such as an angel investor, is personal data that the individual has chosen to publish. A profile SHOULD NOT contain personal data about anyone other than the investor.
+
+## Examples
+
+This section is not normative. Every investor below is fictional and uses a reserved example domain (RFC 2606). The same files are published at [fundspec.org/examples](https://fundspec.org/examples/).
+
+### A seed-stage venture firm
+
+<!-- example: examples/vc.json -->
+```json
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Halcyon Example Ventures",
+  "website": "https://halcyon.example",
+  "investor_type": "vc",
+  "status": "active",
+  "stages": [
+    "pre-seed",
+    "seed"
+  ],
+  "sectors": [
+    "developer-tools",
+    "ai",
+    "fintech"
+  ],
+  "geography": [
+    "US",
+    "CA",
+    "GB"
+  ],
+  "check": {
+    "currency": "USD",
+    "min": 250000,
+    "max": 1500000
+  },
+  "thesis": "We back technical founders building tools that other software teams rely on. We like to be the first institutional check and we lead or co-lead.",
+  "exclusions": [
+    "Gambling",
+    "Consumer hardware"
+  ],
+  "inbound": {
+    "policy": "open",
+    "apply_url": "https://halcyon.example/pitch"
+  },
+  "last_reviewed": "2026-12-01"
+}
+```
+
+### An angel investor
+
+Sectors, geography by region, a range in euros and a warm-introduction policy. `exclusions` is absent, so exclusions are not stated.
+
+<!-- example: examples/angel.json -->
+```json
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Sam Example",
+  "website": "https://sam-angel.example",
+  "investor_type": "angel",
+  "status": "active",
+  "stages": [
+    "pre-seed"
+  ],
+  "sectors": [
+    "climate",
+    "energy"
+  ],
+  "geography": [
+    "150"
+  ],
+  "check": {
+    "currency": "EUR",
+    "min": 10000,
+    "max": 50000
+  },
+  "thesis": "Former operator investing personal capital in European climate and energy companies, usually alongside a lead investor.",
+  "inbound": {
+    "policy": "warm-intro",
+    "notes": "Introductions from founders I have backed get the fastest reply."
+  },
+  "last_reviewed": "2026-11-18"
+}
+```
+
+### A multi-stage firm
+
+`sectors` and `geography` are unrestricted and `exclusions` is explicitly empty. The firm describes its separate vehicles in prose and, for consumers that understand it, in an extension keyed by its own domain.
+
+<!-- example: examples/multi-stage.json -->
+```json
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Meridian Example Partners",
+  "website": "https://meridian.example",
+  "investor_type": "vc",
+  "status": "active",
+  "stages": [
+    "seed",
+    "series-a",
+    "series-b",
+    "series-c",
+    "growth"
+  ],
+  "sectors": "any",
+  "geography": "any",
+  "check": {
+    "currency": "USD",
+    "min": 1000000,
+    "max": 40000000
+  },
+  "thesis": "We invest from seed through growth out of two vehicles. Seed checks run from 1 to 4 million US dollars; growth checks from 15 to 40 million. This profile describes the firm as a whole.",
+  "exclusions": [],
+  "inbound": {
+    "policy": "open",
+    "apply_url": "https://meridian.example/founders",
+    "notes": "Tell us which stage you are raising at so we route you to the right team."
+  },
+  "last_reviewed": "2026-12-08",
+  "extensions": {
+    "meridian.example": {
+      "vehicles": [
+        {
+          "name": "Meridian Seed III",
+          "stages": [
+            "seed",
+            "series-a"
+          ],
+          "check": {
+            "currency": "USD",
+            "min": 1000000,
+            "max": 4000000
+          }
+        },
+        {
+          "name": "Meridian Growth II",
+          "stages": [
+            "series-b",
+            "series-c",
+            "growth"
+          ],
+          "check": {
+            "currency": "USD",
+            "min": 15000000,
+            "max": 40000000
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+### A closed fund
+
+The status is `closed` and the inbound policy is `closed`. The criteria remain as a record. A consumer never presents this investor as a fit.
+
+<!-- example: examples/closed-fund.json -->
+```json
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Old Harbour Example Fund I",
+  "website": "https://oldharbour.example",
+  "investor_type": "vc",
+  "status": "closed",
+  "stages": [
+    "seed"
+  ],
+  "sectors": [
+    "healthcare"
+  ],
+  "geography": [
+    "GB",
+    "IE"
+  ],
+  "check": {
+    "currency": "GBP",
+    "min": 100000,
+    "max": 750000
+  },
+  "thesis": "Fund I is fully deployed. We continue to support existing portfolio companies and are not making new investments.",
+  "inbound": {
+    "policy": "closed"
+  },
+  "last_reviewed": "2026-10-02"
+}
+```
+
+## Deferred to later versions
+
+This section is not normative. These questions are open, and comments on them are especially welcome.
+
+- **Several funds at one firm.** This version describes one investor per host, as a whole. A firm with several vehicles can publish the union of their criteria and explain the split in `thesis`, as the multi-stage example does, or publish separate profiles on separate hosts. A structured way to describe several vehicles in one profile is deferred until there is experience with real profiles.
+- **Registration of the well-known path** with IANA.
+- **Verification** of who published a profile, beyond control of the host.
+- **Regional and economic groupings** such as the European Union, and sub-national geography.
+- **A registered sector vocabulary** with definitions.
+- **Lead and follow preferences**, ownership targets, follow-on policy and round size.
+- **Signalling removal**, for a publisher that wants consumers to forget a profile sooner than caches expire.
+
+## References
+
+- BCP 14: [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174), key words for requirement levels
+- [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), the JSON data interchange format
+- [RFC 8615](https://www.rfc-editor.org/rfc/rfc8615), well-known URIs
+- [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901), JSON Pointer
+- [RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), reserved top-level DNS names
+- [JSON Schema 2020-12](https://json-schema.org/draft/2020-12)
+- ISO 3166-1, country codes; ISO 4217, currency codes; ISO 8601, dates
+- [UN M49](https://unstats.un.org/unsd/methodology/m49/), standard country or area codes for statistical use

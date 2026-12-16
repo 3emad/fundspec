@@ -1,0 +1,61 @@
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Meridian Example Partners",
+  "website": "https://meridian.example",
+  "investor_type": "vc",
+  "status": "active",
+  "stages": [
+    "seed",
+    "series-a",
+    "series-b",
+    "series-c",
+    "growth"
+  ],
+  "sectors": "any",
+  "geography": "any",
+  "check": {
+    "currency": "USD",
+    "min": 1000000,
+    "max": 40000000
+  },
+  "thesis": "We invest from seed through growth out of two vehicles. Seed checks run from 1 to 4 million US dollars; growth checks from 15 to 40 million. This profile describes the firm as a whole.",
+  "exclusions": [],
+  "inbound": {
+    "policy": "open",
+    "apply_url": "https://meridian.example/founders",
+    "notes": "Tell us which stage you are raising at so we route you to the right team."
+  },
+  "last_reviewed": "2026-12-08",
+  "extensions": {
+    "meridian.example": {
+      "vehicles": [
+        {
+          "name": "Meridian Seed III",
+          "stages": [
+            "seed",
+            "series-a"
+          ],
+          "check": {
+            "currency": "USD",
+            "min": 1000000,
+            "max": 4000000
+          }
+        },
+        {
+          "name": "Meridian Growth II",
+          "stages": [
+            "series-b",
+            "series-c",
+            "growth"
+          ],
+          "check": {
+            "currency": "USD",
+            "min": 15000000,
+            "max": 40000000
+          }
+        }
+      ]
+    }
+  }
+}

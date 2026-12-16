@@ -1,0 +1,184 @@
+---
+import { validateText } from '@fundspec/validator';
+import { RECOMMENDED_SECTORS, SECTOR_LABELS, STAGES, STAGE_LABELS, geographyName } from '@fundspec/validator';
+import CodeBlock from '../components/CodeBlock.astro';
+import Base from '../layouts/Base.astro';
+import { DEMO_COUNTRIES, DEMO_CURRENCIES, renderReport, type DemoInput } from '../lib/demo.ts';
+import { CONTRIBUTING_URL, ISSUES_URL, STATUS_LABEL, VERSION_LABEL } from '../lib/site.ts';
+import { EXAMPLES, EXAMPLE_INFO } from '../lib/sources.ts';
+
+// The demo runs on the repository's own example files. A file that stops
+// validating fails the build here instead of misleading a reader.
+const profiles = Object.fromEntries(
+  EXAMPLE_INFO.map(({ slug }) => {
+    const result = validateText(EXAMPLES[slug]!);
+    if (!result.profile) throw new Error(`examples/${slug}.json does not validate`);
+    return [slug, result.profile];
+  }),
+);
+
+const initial: DemoInput = { stage: 'seed', country: 'GB', sectors: ['fintech'], check: { amount: 500000, currency: 'USD' }, round: 3000000 };
+const countries = DEMO_COUNTRIES.map((code) => ({ code, name: geographyName(code) })).sort((a, b) => a.name.localeCompare(b.name));
+const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
+---
+
+<Base
+  title="FundSpec: publish who you invest in"
+  description="FundSpec is a proposed open format for a machine-readable investor profile, published at /.well-known/fund.json on the investor's own domain. Draft for public comment."
+>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">{VERSION_LABEL} • {STATUS_LABEL}</p>
+        <h1>Publish who you invest in.</h1>
+        <p class="lede">
+          Put one small JSON file on your own domain, and a founder's AI agent can read your stage, sectors, geography and
+          check size, tell whether you fit a round, and see how you want to be approached.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="/generator/">Create fund.json</a>
+          <a class="button" href="/spec/">Read the spec</a>
+        </div>
+        <p class="fineprint">
+          FundSpec is a proposed convention, open for comment. No agent is known to read these files by default yet, the
+          path is not registered with IANA, and nobody verifies what a profile claims.
+        </p>
+      </div>
+      <figure>
+        <CodeBlock
+          code={EXAMPLES.vc!}
+          id="hero-example"
+          name="https://halcyon.example/.well-known/fund.json"
+          href="/examples/vc.json"
+          saveAs="fund.json"
+          label="the example profile"
+        />
+        <figcaption>
+          A complete profile for a fictional seed firm, served from <a href="/examples/vc.json">/examples/vc.json</a>.
+          <a href="/examples/">More examples</a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="how">
+    <div class="wrap">
+      <h2 id="how">Five minutes, three steps</h2>
+      <p class="section-intro muted">No account, nothing to install and nothing sent to a server.</p>
+      <ol class="steps">
+        <li>
+          <h3>Create</h3>
+          <p>
+            Fill in the <a href="/generator/">generator</a>. Six fields are required: version, name, website, investor
+            type, status and the date you last reviewed it. Everything else is optional.
+          </p>
+        </li>
+        <li>
+          <h3>Publish</h3>
+          <p>Serve the file over HTTPS from your own domain, at one fixed path.</p>
+          <pre><code>https://your-domain/.well-known/fund.json</code></pre>
+        </li>
+        <li>
+          <h3>Check</h3>
+          <p>Fetch it back, then paste it into the <a href="/validator/">validator</a>, which runs in your browser.</p>
+          <pre><code>curl -fsS https://your-domain/.well-known/fund.json</code></pre>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="try">
+    <div class="wrap">
+      <h2 id="try">What an agent can work out</h2>
+      <p class="section-intro">
+        Change the founder's round and see how it compares with a published profile. Each line names the published field
+        it rests on. Where the profile does not settle a question, the answer is “confirm”, not a guess. The investors are
+        fictional.
+      </p>
+      <div class="demo">
+        <form id="demo-form" class="demo-form" aria-label="A founder's round">
+          <div>
+            <label for="demo-investor">Investor profile</label>
+            <select id="demo-investor" name="investor">
+              {EXAMPLE_INFO.map(({ slug }) => <option value={slug}>{profiles[slug]!.name}</option>)}
+            </select>
+          </div>
+          <fieldset>
+            <legend class="visually-hidden">The founder's round</legend>
+            <div>
+              <label for="demo-stage">Stage of the round</label>
+              <select id="demo-stage" name="stage">
+                {STAGES.map((stage) => <option value={stage} selected={stage === initial.stage}>{STAGE_LABELS[stage]}</option>)}
+              </select>
+            </div>
+            <div>
+              <label for="demo-country">Company headquarters</label>
+              <select id="demo-country" name="country">
+                {countries.map(({ code, name }) => <option value={code} selected={code === initial.country}>{name} ({code})</option>)}
+              </select>
+            </div>
+            <div>
+              <label for="demo-sector">Sector</label>
+              <select id="demo-sector" name="sector">
+                <option value="">Not specified</option>
+                {RECOMMENDED_SECTORS.map((slug) => <option value={slug} selected={slug === initial.sectors?.[0]}>{SECTOR_LABELS[slug]}</option>)}
+              </select>
+            </div>
+            <div>
+              <span class="label" id="demo-check-label">Check you want from this investor</span>
+              <div class="demo-check">
+                <input type="text" inputmode="numeric" id="demo-check" name="check" value={String(initial.check.amount)} aria-labelledby="demo-check-label" aria-describedby="demo-check-hint demo-check-error" autocomplete="off" />
+                <select name="currency" aria-label="Currency">
+                  {DEMO_CURRENCIES.map((code) => <option value={code}>{code}</option>)}
+                </select>
+              </div>
+              <p class="hint" id="demo-check-hint">One investor's share, not the whole round. You can write 500k or 1.5m.</p>
+              <p class="field-error" id="demo-check-error" role="alert"></p>
+            </div>
+            <div>
+              <label for="demo-round">Total round size <span class="required-mark">(optional)</span></label>
+              <input type="text" inputmode="numeric" id="demo-round" name="round" value={String(initial.round)} aria-describedby="demo-round-hint" autocomplete="off" />
+              <p class="hint" id="demo-round-hint">Shown for context only. Profiles publish a check range, so this is never compared.</p>
+            </div>
+          </fieldset>
+        </form>
+        <div id="demo-report" aria-live="polite" aria-label="Comparison" set:html={renderReport(profiles.vc!, initial)} />
+      </div>
+      <script type="application/json" id="demo-profiles" set:html={embedded} />
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="scope">
+    <div class="wrap">
+      <h2 id="scope">What it is, and what it is not</h2>
+      <p class="section-intro muted">A file format and a place to put it. Nothing more.</p>
+      <ul class="plain-list">
+        <li><strong>Your own statement.</strong> You write the profile and host it on your domain. Nobody else can edit it, and you can change or remove it whenever you like.</li>
+        <li><strong>Small on purpose.</strong> Stage, sector, geography, check range, thesis, exclusions and how to reach you. “Not stated” and “no restriction” are different answers.</li>
+        <li><strong>Not a registry.</strong> FundSpec keeps no list of investors and no list of adopters. There is nothing to sign up for.</li>
+        <li><strong>Not verified.</strong> A valid file is well formed. Validation cannot confirm who published it or whether its claims are true.</li>
+        <li><strong>Not a promise.</strong> A match on published criteria is a reason to look closer. It does not mean an investor will take a meeting or invest.</li>
+        <li><strong>Not final.</strong> This is version 0.1, a draft. It may change in incompatible ways before 1.0, and your comments decide how.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="comment">
+    <div class="wrap prose">
+      <h2 id="comment" style="border:0;padding:0;margin:0">Comment on the draft</h2>
+      <p>
+        The specification is developed in the open. If a field is missing, a rule is unclear or a vocabulary does not fit
+        how you invest, <a href={ISSUES_URL}>open an issue</a>. The <a href={CONTRIBUTING_URL}>contribution guide</a>
+        explains how changes to the spec are proposed and decided.
+      </p>
+      <div class="actions">
+        <a class="button" href="/spec/v0.1/">Read FundSpec v0.1</a>
+        <a class="button" href={ISSUES_URL}>Open an issue</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import '../scripts/demo.ts';
+  </script>
+</Base>

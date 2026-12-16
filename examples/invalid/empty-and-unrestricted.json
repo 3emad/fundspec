@@ -1,0 +1,29 @@
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Halcyon Example Ventures",
+  "website": "https://halcyon.example",
+  "investor_type": "vc",
+  "status": "active",
+  "stages": [],
+  "sectors": "all",
+  "geography": [
+    "USA",
+    "Europe"
+  ],
+  "check": {
+    "currency": "USD",
+    "min": 250000,
+    "max": 1500000
+  },
+  "thesis": "We back technical founders building tools that other software teams rely on. We like to be the first institutional check and we lead or co-lead.",
+  "exclusions": [
+    "Gambling",
+    "Consumer hardware"
+  ],
+  "inbound": {
+    "policy": "open",
+    "apply_url": "https://halcyon.example/pitch"
+  },
+  "last_reviewed": "2026-12-01"
+}

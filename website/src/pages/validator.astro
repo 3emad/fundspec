@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import { EXAMPLES, EXAMPLE_INFO, INVALID_EXAMPLES, INVALID_INFO } from '../lib/sources.ts';
+
+const examples: Record<string, string> = {};
+for (const { slug } of EXAMPLE_INFO) examples[slug] = EXAMPLES[slug]!;
+for (const { slug } of INVALID_INFO) examples[`invalid/${slug}`] = INVALID_EXAMPLES[slug]!;
+const embedded = JSON.stringify(examples).replace(/</g, '\\u003c');
+---
+
+<Base
+  title="Validator"
+  description="Check a fund.json against FundSpec v0.1 in your browser. Paste JSON or choose a local file; problems are reported by path with a fix. Nothing is uploaded."
+>
+  <div class="wrap page-head">
+    <p class="eyebrow">Validator</p>
+    <h1>Check a fund.json</h1>
+    <p>
+      Paste a profile or choose a file. It is checked against FundSpec v0.1 here in your browser:
+      <strong>nothing is uploaded</strong>, and this page makes no network requests with your data.
+    </p>
+  </div>
+
+  <div class="wrap tool">
+    <div>
+      <label for="val-input">Profile JSON</label>
+      <textarea id="val-input" rows="22" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="val-hint" placeholder={'{\n  "fundspec": "0.1",\n  …\n}'}></textarea>
+      <p class="hint" id="val-hint">Checked as you type. To check a published profile, fetch it with curl and paste the result.</p>
+      <div class="actions" style="margin-top:1rem">
+        <button type="button" class="button primary" id="val-run">Validate</button>
+        <button type="button" class="button" id="val-choose">Choose a file…</button>
+        <input type="file" id="val-file" hidden tabindex="-1" aria-hidden="true" accept=".json,application/json,text/plain" />
+        <button type="button" class="button" id="val-clear">Clear</button>
+      </div>
+
+      <h2 style="font-size:1.2rem;margin-top:2.5rem">Try an example</h2>
+      <p class="hint" id="val-valid-label">Valid profiles</p>
+      <div class="example-buttons" role="group" aria-labelledby="val-valid-label" style="margin-top:0.4rem">
+        {EXAMPLE_INFO.map((example) => (
+          <button type="button" class="button quiet" data-example={example.slug}>{example.short}</button>
+        ))}
+      </div>
+      <p class="hint" id="val-broken-label" style="margin-top:1rem">Broken on purpose</p>
+      <div class="example-buttons" role="group" aria-labelledby="val-broken-label" style="margin-top:0.4rem">
+        {INVALID_INFO.map((example) => (
+          <button type="button" class="button quiet" data-example={`invalid/${example.slug}`} title={example.problem}>{example.title}</button>
+        ))}
+      </div>
+    </div>
+
+    <div class="tool-output">
+      <h2 class="visually-hidden">Result</h2>
+      <div id="val-status" class="status" role="status" aria-live="polite">
+        <strong>Nothing to check yet</strong>Paste a profile, choose a file or try an example.
+      </div>
+      <div id="val-issues"></div>
+      <noscript><p class="status warn"><strong>JavaScript is off</strong>The validator runs in your browser and needs JavaScript. The <a href="/schema/v0.1.json">JSON Schema</a> works with any JSON Schema 2020-12 validator.</p></noscript>
+    </div>
+  </div>
+
+  <div class="wrap prose">
+    <h2>What is checked</h2>
+    <ol>
+      <li><strong>JSON syntax.</strong> The text must be one JSON object. Errors are reported with a line and column.</li>
+      <li><strong>Version.</strong> <code>fundspec</code> must be the string <code>"0.1"</code>. Any other version is refused, not guessed at.</li>
+      <li><strong>Schema.</strong> The document is checked against the <a href="/schema/v0.1.json">v0.1 JSON Schema</a>: required fields, types, vocabularies and formats.</li>
+      <li><strong>Semantic rules.</strong> The <a href="/spec/v0.1/#semantic-rules">rules a schema cannot express</a>, such as a minimum check no greater than the maximum.</li>
+    </ol>
+    <h2>What is not checked</h2>
+    <p>
+      A valid file is well formed, and nothing more. The validator cannot tell who published a profile, whether the
+      investor exists or whether any claim in it is true. It also does not fetch anything, so it cannot check that your
+      server sends the file from the right address with the right headers. The
+      <a href="/generator/#publish">publishing steps</a> include a curl command for that.
+    </p>
+  </div>
+
+  <script type="application/json" id="val-examples" set:html={embedded} />
+  <script>
+    import '../scripts/validator.ts';
+  </script>
+</Base>

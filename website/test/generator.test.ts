@@ -1,0 +1,154 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { formatProfile, validateProfile, validateText } from '@fundspec/validator';
+import { emptyState, fieldForPointer, formToProfile, parseAmount, profileToForm, publishHost, slugify } from '../src/lib/generator.ts';
+
+const TODAY = '2026-12-16';
+const examplesDir = new URL('../../examples/', import.meta.url);
+const valid = readdirSync(examplesDir).filter((name) => name.endsWith('.json'));
+const example = (name: string) => readFileSync(new URL(name, examplesDir), 'utf8');
+
+describe('generator round trips', () => {
+  // Stages, sectors and geography are sets: the form writes them in vocabulary
+  // order, so they are compared without regard to order. Everything else,
+  // including the order of members, must come back exactly.
+  const asSets = (text: string): string =>
+    JSON.stringify(JSON.parse(text), (key, value: unknown) =>
+      ['stages', 'sectors', 'geography'].includes(key) && Array.isArray(value) ? [...(value as string[])].sort() : value,
+    );
+
+  it.each(valid)('%s survives import and export', (name) => {
+    const source = example(name);
+    const { state, ignored } = profileToForm(JSON.parse(source), TODAY);
+    expect(ignored).toEqual([]);
+    const written = formatProfile(formToProfile(state));
+    expect(asSets(written)).toBe(asSets(source));
+    expect(validateText(written, { today: TODAY }).valid).toBe(true);
+  });
+
+  it('carries extension data through untouched', () => {
+    const source = JSON.parse(example('multi-stage.json')) as Record<string, unknown>;
+    const { state } = profileToForm(source, TODAY);
+    expect(formToProfile(state).extensions).toEqual(source.extensions);
+  });
+
+  it('is stable when run twice', () => {
+    const once = formToProfile(profileToForm(JSON.parse(example('vc.json')), TODAY).state);
+    const twice = formToProfile(profileToForm(once, TODAY).state);
+    expect(twice).toEqual(once);
+  });
+});
+
+describe('formToProfile', () => {
+  it('writes only the version, status and review date for an empty form', () => {
+    const profile = formToProfile(emptyState(TODAY));
+    expect(profile).toEqual({ $schema: 'https://fundspec.org/schema/v0.1.json', fundspec: '0.1', status: 'active', last_reviewed: TODAY });
+    const result = validateProfile(profile, { today: TODAY });
+    expect(result.issues.map((issue) => issue.pointer).sort()).toEqual(['/investor_type', '/name', '/website']);
+  });
+
+  it('produces a valid profile from the six required fields', () => {
+    const state = { ...emptyState(TODAY), name: 'Test Example Capital', website: 'https://test.example', investorType: 'vc' };
+    expect(validateProfile(formToProfile(state), { today: TODAY }).valid).toBe(true);
+  });
+
+  it('keeps not stated, unrestricted and listed apart', () => {
+    const base = { ...emptyState(TODAY), stages: ['seed'] };
+    expect('stages' in formToProfile({ ...base, stagesMode: 'unstated' })).toBe(false);
+    expect(formToProfile({ ...base, stagesMode: 'any' }).stages).toBe('any');
+    expect(formToProfile({ ...base, stagesMode: 'list' }).stages).toEqual(['seed']);
+  });
+
+  it('reports an empty list instead of hiding it', () => {
+    const profile = formToProfile({ ...emptyState(TODAY), stagesMode: 'list' });
+    expect(profile.stages).toEqual([]);
+    const issue = validateProfile(profile, { today: TODAY }).issues.find((entry) => entry.pointer === '/stages');
+    expect(issue?.code).toBe('empty-list');
+  });
+
+  it('keeps "no exclusions" apart from "not stated"', () => {
+    expect('exclusions' in formToProfile(emptyState(TODAY))).toBe(false);
+    expect(formToProfile({ ...emptyState(TODAY), exclusionsMode: 'none' }).exclusions).toEqual([]);
+    expect(formToProfile({ ...emptyState(TODAY), exclusionsMode: 'list', exclusions: 'Gambling\n\n Tobacco \nGambling' }).exclusions).toEqual(['Gambling', 'Tobacco']);
+  });
+
+  it('normalises sectors, countries and currency', () => {
+    const profile = formToProfile({
+      ...emptyState(TODAY),
+      sectorsMode: 'list',
+      sectors: ['fintech', 'ai'],
+      sectorsOther: 'Supply Chain, R&D tools',
+      geographyMode: 'list',
+      regions: ['150'],
+      countries: 'us, ca;gb',
+      checkCurrency: 'eur',
+      checkMin: '250k',
+      checkMax: '1.5m',
+    });
+    expect(profile.sectors).toEqual(['ai', 'fintech', 'supply-chain', 'r-and-d-tools']);
+    expect(profile.geography).toEqual(['150', 'US', 'CA', 'GB']);
+    expect(profile.check).toEqual({ currency: 'EUR', min: 250000, max: 1500000 });
+  });
+
+  it('leaves the check out when no amount is given', () => {
+    expect('check' in formToProfile({ ...emptyState(TODAY), checkCurrency: 'USD' })).toBe(false);
+  });
+
+  it('passes an unreadable amount through so validation can point at it', () => {
+    const profile = formToProfile({ ...emptyState(TODAY), checkMin: 'lots' });
+    const issue = validateProfile(profile, { today: TODAY }).issues.find((entry) => entry.pointer === '/check/min');
+    expect(issue?.code).toBe('amount-type');
+    expect(fieldForPointer(issue!.pointer)).toBe('checkMin');
+  });
+
+  it('lets validation catch a minimum above the maximum', () => {
+    const state = { ...emptyState(TODAY), name: 'T', website: 'https://test.example', investorType: 'vc', checkMin: '2m', checkMax: '500k' };
+    const result = validateProfile(formToProfile(state), { today: TODAY });
+    expect(result.valid).toBe(false);
+    expect(result.issues.some((issue) => issue.stage === 'semantic' && issue.pointer.startsWith('/check'))).toBe(true);
+  });
+});
+
+describe('profileToForm', () => {
+  it('reports what it cannot represent', () => {
+    const broken = JSON.parse(example('invalid/wrong-vocabulary.json'));
+    const { state, ignored } = profileToForm(broken, TODAY);
+    expect(ignored).toContain('stage_focus');
+    expect(ignored).toContain('stages (some values)');
+    expect(state.checkMin).toBe('250k');
+    expect(state.website).toBe('http://halcyon.example');
+  });
+
+  it('tolerates documents that are not objects', () => {
+    expect(profileToForm([], TODAY).ignored).toHaveLength(1);
+    expect(profileToForm(null, TODAY).state).toEqual(emptyState(TODAY));
+  });
+});
+
+describe('helpers', () => {
+  it('parses amounts', () => {
+    expect(parseAmount('')).toBeUndefined();
+    expect(parseAmount('250000')).toBe(250000);
+    expect(parseAmount('250,000')).toBe(250000);
+    expect(parseAmount('250k')).toBe(250000);
+    expect(parseAmount('1.5M')).toBe(1500000);
+    expect(parseAmount('1.2345k')).toBe('1.2345k');
+    expect(parseAmount('$5')).toBe('$5');
+  });
+
+  it('slugifies sector names', () => {
+    expect(slugify('Developer Tools')).toBe('developer-tools');
+    expect(slugify('  Food & Agriculture ')).toBe('food-and-agriculture');
+  });
+
+  it('derives the publishing host from the website', () => {
+    expect(publishHost('https://halcyon.example/about')).toBe('halcyon.example');
+    expect(publishHost('http://halcyon.example')).toBeUndefined();
+    expect(publishHost('not a url')).toBeUndefined();
+  });
+
+  it('maps every schema error on an example to a form field', () => {
+    const result = validateText(example('invalid/empty-and-unrestricted.json'), { today: TODAY });
+    for (const issue of result.issues) expect(fieldForPointer(issue.pointer), issue.pointer).toBeDefined();
+  });
+});

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://fundspec.org/schema/v0.1.json",
+  "fundspec": "0.1",
+  "name": "Sam Example",
+  "website": "https://sam-angel.example",
+  "investor_type": "angel",
+  "status": "active",
+  "stages": [
+    "pre-seed"
+  ],
+  "sectors": [
+    "climate",
+    "energy"
+  ],
+  "geography": [
+    "150"
+  ],
+  "check": {
+    "currency": "EUR",
+    "min": 10000,
+    "max": 50000
+  },
+  "thesis": "Former operator investing personal capital in European climate and energy companies, usually alongside a lead investor.",
+  "inbound": {
+    "policy": "warm-intro",
+    "notes": "Introductions from founders I have backed get the fastest reply."
+  },
+  "last_reviewed": "2026-11-18"
+}

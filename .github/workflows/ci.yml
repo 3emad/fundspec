@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The workflow only reads the repository. It deploys nothing: Cloudflare Pages
+# builds main and preview branches on its own.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (clean)
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build the static site
+        run: npm run build
+
+      - name: Check built routes, links and JSON
+        run: npm run check:site
+
+      - name: Generated output is not committed
+        run: |
+          if [ -n "$(git ls-files website/dist website/.astro)" ]; then
+            echo "Generated files are tracked in Git." >&2
+            exit 1
+          fi

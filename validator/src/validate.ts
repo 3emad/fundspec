@@ -827,13 +827,13 @@ export function validateProfile(value: unknown, options: ValidateOptions = {}): 
   return finish(issues, version, value);
 }
 
-/** Validate the text of a fund.json document. */
+/** Validate the text of a fundspec.json document. */
 export function validateText(text: string, options: ValidateOptions = {}): ValidationResult {
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 
   if (source.trim() === '') {
     return finish(
-      [issue('error', 'parse', 'empty', '', 'The document is empty.', 'Paste or load the contents of a fund.json file.')],
+      [issue('error', 'parse', 'empty', '', 'The document is empty.', 'Paste or load the contents of a fundspec.json file.')],
       null,
     );
   }

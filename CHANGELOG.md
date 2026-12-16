@@ -18,7 +18,7 @@ repository does not publish releases yet.
   and *listed* (a non-empty list). Empty lists are invalid.
 - `check` is the size of one initial investment in whole ISO 4217 currency
   units, with inclusive bounds. It is not the size of a round.
-- Discovery at `https://<investor-domain>/.well-known/fund.json`, with rules
+- Discovery at `https://<investor-domain>/.well-known/fundspec.json`, with rules
   for media type, redirects, a 65,536-byte limit, caching and cross-origin
   access. The path is not registered with IANA.
 - Semantic rules S1 to S4, which JSON Schema cannot express.

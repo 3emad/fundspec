@@ -63,13 +63,13 @@ A **publisher** or **consumer** conforms if it satisfies every requirement place
 
 ### Location
 
-A publisher MUST serve the profile at the path `/.well-known/fund.json` on the investor's own host:
+A publisher MUST serve the profile at the path `/.well-known/fundspec.json` on the investor's own host:
 
 ```text
-https://<investor-domain>/.well-known/fund.json
+https://<investor-domain>/.well-known/fundspec.json
 ```
 
-The host SHOULD be the host named in the profile's [`website`](#website) member. A consumer that knows only an investor's website derives the profile URL by replacing the path, query and fragment of that website's URL with `/.well-known/fund.json`.
+The host SHOULD be the host named in the profile's [`website`](#website) member. A consumer that knows only an investor's website derives the profile URL by replacing the path, query and fragment of that website's URL with `/.well-known/fundspec.json`.
 
 A host describes exactly one investor. See [Deferred to later versions](#deferred-to-later-versions) for firms with several funds.
 

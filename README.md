@@ -6,7 +6,7 @@ FundSpec is a proposed open format for a machine-readable investor profile.
 An investor publishes one small JSON file on their own domain:
 
 ```text
-https://<investor-domain>/.well-known/fund.json
+https://<investor-domain>/.well-known/fundspec.json
 ```
 
 The file states who the investor backs (stage, sectors, geography, check size)
@@ -23,7 +23,7 @@ be approached?
 
 FundSpec is a proposed convention. It is honest to say so:
 
-- The `/.well-known/fund.json` path is **not registered** with IANA.
+- The `/.well-known/fundspec.json` path is **not registered** with IANA.
 - No AI agent or other product is known to read these files by default.
 - No standards body, regulator or investor association endorses it.
 - There is no registry of profiles and no list of adopters.

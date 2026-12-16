@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fundspec.org/schema/v0.1.json",
   "title": "FundSpec investor profile, version 0.1",
-  "description": "A machine-readable investor profile published at https://<investor-domain>/.well-known/fund.json. Draft for public comment. Some rules in the specification (for example check.min <= check.max) cannot be expressed here and are checked separately; see https://fundspec.org/spec/v0.1/#semantic-rules.",
+  "description": "A machine-readable investor profile published at https://<investor-domain>/.well-known/fundspec.json. Draft for public comment. Some rules in the specification (for example check.min <= check.max) cannot be expressed here and are checked separately; see https://fundspec.org/spec/v0.1/#semantic-rules.",
   "type": "object",
   "required": ["fundspec", "name", "website", "investor_type", "status", "last_reviewed"],
   "additionalProperties": false,

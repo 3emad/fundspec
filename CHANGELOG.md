@@ -48,6 +48,16 @@ repository does not publish releases yet.
   rendered specification, examples, generator and validator. Replaces the
   placeholder `website/public/index.html`.
 
+### Website, for agents
+
+- Every HTML page has a Markdown version at the same address with `index.md`
+  appended, built from the same sources, and names it with
+  `rel="alternate" type="text/markdown"`.
+- Pages, the schema and the examples point to `/llms.txt` with
+  `rel="describedby"`.
+- `/llms.txt` follows the structure of the llms.txt proposal and links to
+  Markdown and JSON, not HTML.
+
 ### Licensing
 
 - The specification, schema and examples (`spec/`, `examples/`) are released

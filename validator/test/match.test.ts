@@ -156,3 +156,54 @@ describe('missing criteria need confirmation', () => {
     expect(outcome(matchProfile(profile({ geography: ['UK'] }), query({ country: 'GB' })), 'geography')).toBe('confirm');
   });
 });
+
+describe('deal types and revenue', () => {
+  const pe = readJson<Profile>('examples/private-equity.json');
+  const owner: FounderQuery = { stage: 'established', country: 'US', check: { amount: 30000000, currency: 'USD' }, today: TODAY };
+  const find = (query: FounderQuery, criterion: string, profile: Profile = pe) =>
+    matchProfile(profile, query).findings.find((finding) => finding.criterion === criterion);
+
+  it('leaves both out when the founder has not stated them', () => {
+    expect(find(owner, 'deal')).toBeUndefined();
+    expect(find(owner, 'revenue')).toBeUndefined();
+  });
+
+  it('matches and conflicts on the kind of deal', () => {
+    expect(find({ ...owner, dealType: 'buyout' }, 'deal')).toMatchObject({ outcome: 'match', evidence: [{ path: 'deal_types', value: ['majority', 'buyout'] }] });
+    expect(find({ ...owner, dealType: 'minority' }, 'deal')?.outcome).toBe('conflict');
+  });
+
+  it('needs confirmation when deal types are not stated, and matches "any"', () => {
+    const { deal_types: _omitted, ...unstated } = pe;
+    expect(find({ ...owner, dealType: 'debt' }, 'deal', unstated)?.outcome).toBe('confirm');
+    expect(find({ ...owner, dealType: 'debt' }, 'deal', { ...pe, deal_types: 'any' })?.outcome).toBe('match');
+  });
+
+  it('treats the revenue bounds as inclusive', () => {
+    const at = (amount: number) => find({ ...owner, revenue: { amount, currency: 'USD' } }, 'revenue')?.outcome;
+    expect(at(10000000)).toBe('match');
+    expect(at(150000000)).toBe('match');
+    expect(at(9999999)).toBe('conflict');
+    expect(at(150000001)).toBe('conflict');
+  });
+
+  it('names the published revenue fields', () => {
+    const finding = find({ ...owner, revenue: { amount: 20000000, currency: 'USD' } }, 'revenue');
+    expect(finding?.evidence.map((item) => item.path)).toEqual(['revenue.currency', 'revenue.min', 'revenue.max']);
+  });
+
+  it('does not convert revenue between currencies', () => {
+    expect(find({ ...owner, revenue: { amount: 20000000, currency: 'EUR' } }, 'revenue')?.outcome).toBe('confirm');
+  });
+
+  it('needs confirmation when no revenue range is published', () => {
+    const office = readJson<Profile>('examples/family-office.json');
+    expect(find({ ...owner, revenue: { amount: 20000000, currency: 'EUR' } }, 'revenue', office)).toMatchObject({ outcome: 'confirm', evidence: [{ path: 'revenue', value: undefined }] });
+  });
+
+  it('never compares revenue with the check', () => {
+    const report = matchProfile(pe, { ...owner, check: { amount: 200000000, currency: 'USD' }, revenue: { amount: 20000000, currency: 'USD' } });
+    expect(report.findings.find((finding) => finding.criterion === 'check')?.outcome).toBe('conflict');
+    expect(report.findings.find((finding) => finding.criterion === 'revenue')?.outcome).toBe('match');
+  });
+});

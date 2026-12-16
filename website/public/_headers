@@ -10,9 +10,11 @@
 # other origins, so they are readable cross-origin. GET only, no credentials.
 # The Link header tells an agent that lands on one of these files where the
 # site's llms.txt is (https://llmstxt.org).
+# Short cache: while v0.1 is a draft the schema can change in place, and a
+# stale copy makes valid profiles look invalid.
 /schema/*
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=300, must-revalidate
   Link: </llms.txt>; rel="describedby"
 
 /examples/*

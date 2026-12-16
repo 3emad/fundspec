@@ -36,7 +36,11 @@ repository does not publish releases yet.
 - `stages` gains `established`, for businesses that do not raise venture
   rounds.
 - The recommended sector list grows from 23 to 45 slugs.
-- Kinds of transaction and company size criteria are explicitly deferred.
+- New optional criterion `deal_types`: `"any"` or a list from `minority`,
+  `majority`, `buyout`, `debt` and `secondary`.
+- New optional member `revenue`: an inclusive range for the annual revenue
+  of the companies backed, shaped like `check`. Rule S1 now covers both.
+- Earnings, other measures of company size and business model are deferred.
 - Several funds at one firm are explicitly deferred.
 
 ### Schema

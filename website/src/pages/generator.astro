@@ -1,5 +1,7 @@
 ---
 import {
+  DEAL_TYPES,
+  DEAL_TYPE_LABELS,
   INBOUND_POLICIES,
   INBOUND_POLICY_LABELS,
   INVESTOR_TYPES,
@@ -160,6 +162,28 @@ const modes = (field: string, anyLabel: string) => [
           <p class="field-error" id="err-geography"></p>
         </fieldset>
 
+        <fieldset aria-describedby="err-dealTypes">
+          <legend>Kinds of deal</legend>
+          <p class="hint" style="margin-bottom:0.4rem">An ordinary venture round is a minority stake.</p>
+          <div class="modes">
+            {modes('dealTypes', 'Any kind').map((mode) => (
+              <label class="choice" for={mode.id}>
+                <input type="radio" id={mode.id} name="dealTypesMode" value={mode.value} checked={mode.value === 'unstated'} />
+                {mode.label}
+              </label>
+            ))}
+          </div>
+          <div class="choices" data-list-for="dealTypesMode">
+            {DEAL_TYPES.map((value) => (
+              <label class="choice" for={`g-deal-${value}`}>
+                <input type="checkbox" id={`g-deal-${value}`} name="dealTypes" value={value} />
+                {DEAL_TYPE_LABELS[value]}
+              </label>
+            ))}
+          </div>
+          <p class="field-error" id="err-dealTypes"></p>
+        </fieldset>
+
         <fieldset>
           <legend>Check size</legend>
           <p class="hint" style="margin-bottom:0.6rem">
@@ -187,6 +211,32 @@ const modes = (field: string, anyLabel: string) => [
             </div>
           </div>
           <p class="hint" id="hint-check">Whole units of the currency. You can type 250k or 1.5m.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Company revenue</legend>
+          <p class="hint" style="margin-bottom:0.6rem">
+            The annual revenue of the companies you back: sales, not profit. Both ends are included. Give a minimum, a
+            maximum or both, or leave both empty to not state it. Most early-stage investors leave this empty.
+          </p>
+          <div class="row">
+            <div>
+              <label for="g-revenueCurrency">Currency</label>
+              <input type="text" id="g-revenueCurrency" name="revenueCurrency" value="USD" maxlength="3" list="g-currencies" spellcheck="false" autocapitalize="characters" aria-describedby="err-revenueCurrency" />
+              <p class="field-error" id="err-revenueCurrency"></p>
+            </div>
+            <div>
+              <label for="g-revenueMin">Minimum</label>
+              <input type="text" inputmode="numeric" id="g-revenueMin" name="revenueMin" placeholder="5m" aria-describedby="hint-revenue err-revenueMin" />
+              <p class="field-error" id="err-revenueMin"></p>
+            </div>
+            <div>
+              <label for="g-revenueMax">Maximum</label>
+              <input type="text" inputmode="numeric" id="g-revenueMax" name="revenueMax" placeholder="50m" aria-describedby="hint-revenue err-revenueMax" />
+              <p class="field-error" id="err-revenueMax"></p>
+            </div>
+          </div>
+          <p class="hint" id="hint-revenue">Whole units of the currency, per year. You can type 5m or 250k.</p>
         </fieldset>
       </section>
 

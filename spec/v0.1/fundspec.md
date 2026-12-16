@@ -55,7 +55,7 @@ A **publisher** or **consumer** conforms if it satisfies every requirement place
 - **Profile:** A JSON document describing one investor, in the format defined here.
 - **Publisher:** Whoever controls the investor's website and publishes the profile for it.
 - **Consumer:** Software that retrieves a profile and acts on it. An AI agent working for a founder is a consumer. So is a validator.
-- **Criterion:** A member of a profile that limits which companies the investor backs: `stages`, `sectors`, `geography`, `check` or `exclusions`.
+- **Criterion:** A member of a profile that limits which companies the investor backs: `stages`, `sectors`, `geography`, `deal_types`, `check`, `revenue` or `exclusions`.
 - **Round:** A single financing of a company, usually made up of checks from several investors. A transaction in which one investor buys all or most of a company is a round with one check.
 - **Check:** The amount one investor puts into one round. A check is not the size of the round.
 - **Not stated:** The profile says nothing about a criterion, because the member is absent.
@@ -174,7 +174,9 @@ All text values are plain text. A consumer MUST NOT interpret them as HTML, Mark
 | [`stages`](#stages) | no | `"any"` or list | Company stages invested at |
 | [`sectors`](#sectors) | no | `"any"` or list | Sectors invested in |
 | [`geography`](#geography) | no | `"any"` or list | Where portfolio companies are based |
+| [`deal_types`](#deal_types) | no | `"any"` or list | Kinds of deal the investor does |
 | [`check`](#check) | no | object | Size of a single initial investment |
+| [`revenue`](#revenue) | no | object | Annual revenue of the companies backed |
 | [`thesis`](#thesis) | no | string | What the investor looks for, in prose |
 | [`exclusions`](#exclusions) | no | list | What the investor does not back |
 | [`inbound`](#inbound) | no | object | How to approach the investor |
@@ -221,6 +223,10 @@ OPTIONAL. Either `"any"` or a non-empty list of up to 50 distinct [sector slugs]
 
 OPTIONAL. Either `"any"` or a non-empty list of distinct [geography codes](#geography-codes). It describes where the companies the investor backs are headquartered. It does not describe where the investor is located.
 
+### `deal_types`
+
+OPTIONAL. Either `"any"` or a non-empty list of distinct values from the [deal types](#deal-types) vocabulary. It describes the kinds of deal the investor does: whether it takes a minority stake, a controlling one, buys the whole company, lends, or buys existing shares.
+
 ### `check`
 
 OPTIONAL. An object describing the size of a single initial investment by this investor.
@@ -232,6 +238,18 @@ OPTIONAL. An object describing the size of a single initial investment by this i
 | `max` | no | integer | Largest initial check, inclusive |
 
 At least one of `min` and `max` MUST be present. See [Check range](#check-range) for units and interpretation.
+
+### `revenue`
+
+OPTIONAL. An object describing the annual revenue of the companies the investor backs.
+
+| Member | Required | Type | Meaning |
+| --- | --- | --- | --- |
+| `currency` | **yes** | string | ISO 4217 alphabetic code, in capitals |
+| `min` | no | integer | Smallest annual revenue, inclusive |
+| `max` | no | integer | Largest annual revenue, inclusive |
+
+At least one of `min` and `max` MUST be present. See [Revenue range](#revenue-range) for units and interpretation.
 
 ### `thesis`
 
@@ -263,7 +281,7 @@ OPTIONAL. See [Extensions](#extensions-1).
 
 ### Not stated, unrestricted and listed
 
-Each of `stages`, `sectors` and `geography` is in exactly one of three states:
+Each of `stages`, `sectors`, `geography` and `deal_types` is in exactly one of three states:
 
 | The member is | It means | A consumer concludes |
 | --- | --- | --- |
@@ -285,6 +303,14 @@ For `exclusions`, an absent member means not stated and an empty list means the 
 - `min` MUST NOT be greater than `max`. They MAY be equal.
 - If only one bound is present, the other is not stated. It is not zero and it is not unlimited.
 - The range describes a **single initial check** from this investor. It is not the size of the round, the investor's total commitment over the life of the company, or the size of the fund. A consumer MUST NOT compare it with a round size.
+
+### Revenue range
+
+- `revenue` describes the company's **annual revenue**: its sales over its last completed financial year or its most recent twelve months. It is not profit, earnings, valuation or the amount being raised.
+- Amounts follow the same rules as [`check`](#check-range): whole units of `currency`, JSON integers from 0 to 9,007,199,254,740,991, inclusive bounds, and `min` no greater than `max`.
+- `min` MAY be 0. A `max` of 0 states that the investor backs only companies with no revenue yet.
+- If only one bound is present, the other is not stated.
+- A profile with no `revenue` member does not state a revenue criterion. A consumer MUST NOT infer one from `stages`.
 
 ### Closed and paused investors
 
@@ -339,6 +365,20 @@ Closed vocabulary for [`stages`](#stages). A stage names the round the company i
 | `growth` | A Series D or later private round |
 | `established` | An operating business that is not raising in venture rounds, such as a profitable owner-run company seeking growth capital, a lender or a buyer |
 
+### Deal types
+
+Closed vocabulary for [`deal_types`](#deal_types).
+
+| Value | Meaning |
+| --- | --- |
+| `minority` | A stake of less than half of the company, including an ordinary venture round |
+| `majority` | A controlling stake, with the existing owners keeping part of the company |
+| `buyout` | The purchase of all, or nearly all, of the company |
+| `debt` | A loan or other credit, including venture debt |
+| `secondary` | The purchase of existing shares from current holders, with no new money going to the company |
+
+An ordinary venture financing, in which new shares are sold to several investors, is `minority`.
+
 ### Sector slugs
 
 Open vocabulary for [`sectors`](#sectors). A slug is 1 to 50 characters of lowercase ASCII letters, digits and single hyphens, matching `^[a-z0-9]+(-[a-z0-9]+)*$`.
@@ -392,7 +432,7 @@ The JSON Schema cannot express every requirement. A profile MUST also satisfy th
 
 | Rule | Requirement |
 | --- | --- |
-| S1 | If `check.min` and `check.max` are both present, `check.min` MUST NOT be greater than `check.max`. |
+| S1 | In `check` and in `revenue`, if `min` and `max` are both present, `min` MUST NOT be greater than `max`. |
 | S2 | `last_reviewed` MUST NOT be later than the current date. A validator SHOULD allow one day of tolerance for time zones. |
 | S3 | `website` MUST NOT contain user information, a query or a fragment. `inbound.apply_url` MUST NOT contain user information. |
 | S4 | The profile MUST NOT exceed 65,536 bytes as served. |
@@ -400,7 +440,7 @@ The JSON Schema cannot express every requirement. A profile MUST also satisfy th
 A validator SHOULD additionally warn, without rejecting the profile, when:
 
 - `last_reviewed` is more than 365 days old;
-- a two-letter geography code is not an assigned ISO 3166-1 code, or `check.currency` is not an assigned ISO 4217 code;
+- a two-letter geography code is not an assigned ISO 3166-1 code, or a `currency` is not an assigned ISO 4217 code;
 - `inbound.policy` is `"closed"` and `inbound.apply_url` is present;
 - `inbound.policy` is `"open"` and `status` is `"paused"` or `"closed"`.
 
@@ -466,6 +506,8 @@ When a founder's amount and `check.currency` are in different currencies, a cons
 - MAY convert using a rate it identifies by source and date, and MUST then present the result as approximate;
 - MUST treat the check criterion as needing confirmation unless the converted amount is clearly inside or clearly outside the range.
 
+The same applies to a company's revenue and `revenue.currency`.
+
 ### Comparing a round with a profile
 
 For each criterion a consumer reports one of three results:
@@ -478,6 +520,7 @@ A consumer that reports these results:
 
 - MUST be able to show, for each result, the member or members it rests on and their published values;
 - MUST compare the amount the founder wants **from this investor** with `check`, and MUST NOT compare the size of the round with it;
+- MUST compare `revenue` only with the company's annual revenue, and `deal_types` only with the kind of deal the founder is seeking, and MUST report either as needing confirmation when the founder has not stated it;
 - MUST report free-text members (`thesis`, `exclusions`, `inbound.notes`) as the investor's words, and MUST treat a non-empty `exclusions` list as needing confirmation unless a person has read it against the company;
 - SHOULD NOT reduce the results to a single score or probability. If it does, it MUST NOT present that number as coming from the profile or from this specification;
 - MUST NOT state or imply that a match means the investor will take a meeting, respond or invest.
@@ -651,7 +694,7 @@ Sectors, geography by region, a range in euros and a warm-introduction policy. `
 
 ### A private equity firm
 
-The firm buys established businesses, so `stages` is `established` and the check is the equity it puts into one transaction. What it means by a majority stake is said in `thesis`: this version has no structured member for it.
+The firm buys established businesses, so `stages` is `established`, `deal_types` lists majority stakes and buyouts, `revenue` gives the size of company it looks for, and the check is the equity it puts into one transaction.
 
 <!-- example: examples/private-equity.json -->
 ```json
@@ -673,12 +716,21 @@ The firm buys established businesses, so `stages` is `established` and the check
   "geography": [
     "021"
   ],
+  "deal_types": [
+    "majority",
+    "buyout"
+  ],
   "check": {
     "currency": "USD",
     "min": 10000000,
     "max": 75000000
   },
-  "thesis": "We buy majority stakes in profitable, owner-run businesses in North America and back the existing management team. We do not invest in startups or in companies that are not yet profitable.",
+  "revenue": {
+    "currency": "USD",
+    "min": 10000000,
+    "max": 150000000
+  },
+  "thesis": "We buy profitable, owner-run businesses in North America and back the existing management team. We do not invest in startups or in companies that are not yet profitable.",
   "exclusions": [
     "Pre-revenue companies",
     "Turnarounds"
@@ -686,7 +738,7 @@ The firm buys established businesses, so `stages` is `established` and the check
   "inbound": {
     "policy": "open",
     "apply_url": "https://ironbridge.example/owners",
-    "notes": "Owners and their advisers can write to us directly. Tell us your revenue, earnings and what you want from a sale."
+    "notes": "Owners and their advisers can write to us directly. Tell us your earnings and what you want from a sale."
   },
   "last_reviewed": "2026-12-10"
 }
@@ -694,7 +746,7 @@ The firm buys established businesses, so `stages` is `established` and the check
 
 ### A family office
 
-A family office investing across two regions in any sector, at two stages, which asks for an introduction.
+A family office investing across two regions in any sector, at two stages, through minority stakes and secondary purchases. It states no revenue range and asks for an introduction.
 
 <!-- example: examples/family-office.json -->
 ```json
@@ -714,12 +766,16 @@ A family office investing across two regions in any sector, at two stages, which
     "150",
     "021"
   ],
+  "deal_types": [
+    "minority",
+    "secondary"
+  ],
   "check": {
     "currency": "EUR",
     "min": 2000000,
     "max": 20000000
   },
-  "thesis": "We invest one family's capital in minority stakes, usually alongside a lead investor, and can hold for decades because we have no fund to wind up.",
+  "thesis": "We invest one family's capital, usually alongside a lead investor, and can hold for decades because we have no fund to wind up.",
   "exclusions": [
     "Tobacco",
     "Weapons"
@@ -778,7 +834,8 @@ This section is not normative. These questions are open, and comments on them ar
 - **Regional and economic groupings** such as the European Union, and sub-national geography.
 - **A registered sector vocabulary** with definitions.
 - **Lead and follow preferences**, ownership targets, follow-on policy and round size.
-- **Kinds of transaction**, such as minority stakes, controlling stakes, buyouts, debt and secondary purchases, and **company size criteria** such as revenue or earnings ranges. Investors in established businesses rely on both, and for now state them in `thesis`.
+- **Earnings and other measures of company size**, such as EBITDA, profitability, growth rate or headcount. This version has a revenue range only.
+- **Business model**, such as selling to businesses or to consumers.
 - **Signalling removal**, for a publisher that wants consumers to forget a profile sooner than caches expire.
 
 ## References

@@ -14,12 +14,16 @@
     "150",
     "021"
   ],
+  "deal_types": [
+    "minority",
+    "secondary"
+  ],
   "check": {
     "currency": "EUR",
     "min": 2000000,
     "max": 20000000
   },
-  "thesis": "We invest one family's capital in minority stakes, usually alongside a lead investor, and can hold for decades because we have no fund to wind up.",
+  "thesis": "We invest one family's capital, usually alongside a lead investor, and can hold for decades because we have no fund to wind up.",
   "exclusions": [
     "Tobacco",
     "Weapons"

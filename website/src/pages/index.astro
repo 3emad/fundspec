@@ -1,6 +1,6 @@
 ---
 import { validateText } from '@fundspec/validator';
-import { RECOMMENDED_SECTORS, SECTOR_LABELS, STAGES, STAGE_LABELS, geographyName } from '@fundspec/validator';
+import { DEAL_TYPES, DEAL_TYPE_LABELS, RECOMMENDED_SECTORS, SECTOR_LABELS, STAGES, STAGE_LABELS, geographyName } from '@fundspec/validator';
 import CodeBlock from '../components/CodeBlock.astro';
 import Base from '../layouts/Base.astro';
 import { DEMO_COUNTRIES, DEMO_CURRENCIES, renderReport, type DemoInput } from '../lib/demo.ts';
@@ -125,6 +125,13 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
               </select>
             </div>
             <div>
+              <label for="demo-deal">Kind of deal</label>
+              <select id="demo-deal" name="deal">
+                <option value="">Not specified</option>
+                {DEAL_TYPES.map((value) => <option value={value}>{DEAL_TYPE_LABELS[value]}</option>)}
+              </select>
+            </div>
+            <div>
               <span class="label" id="demo-check-label">Check you want from this investor</span>
               <div class="demo-check">
                 <input type="text" inputmode="numeric" id="demo-check" name="check" value={String(initial.check.amount)} aria-labelledby="demo-check-label" aria-describedby="demo-check-hint demo-check-error" autocomplete="off" />
@@ -134,6 +141,11 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
               </div>
               <p class="hint" id="demo-check-hint">One investor's share, not the whole round. You can write 500k or 1.5m.</p>
               <p class="field-error" id="demo-check-error" role="alert"></p>
+            </div>
+            <div>
+              <label for="demo-revenue">Company's annual revenue <span class="required-mark">(optional)</span></label>
+              <input type="text" inputmode="numeric" id="demo-revenue" name="revenue" value="" aria-describedby="demo-revenue-hint" autocomplete="off" />
+              <p class="hint" id="demo-revenue-hint">Compared with a published revenue range, in the currency chosen above.</p>
             </div>
             <div>
               <label for="demo-round">Total round size <span class="required-mark">(optional)</span></label>
@@ -154,7 +166,7 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
       <p class="section-intro muted">A file format and a place to put it. Nothing more.</p>
       <ul class="plain-list">
         <li><strong>Your own statement.</strong> You write the profile and host it on your domain. Nobody else can edit it, and you can change or remove it whenever you like.</li>
-        <li><strong>Small on purpose.</strong> Stage, sector, geography, check range, thesis, exclusions and how to reach you. “Not stated” and “no restriction” are different answers.</li>
+        <li><strong>Small on purpose.</strong> Stage, sector, geography, kind of deal, check and revenue ranges, thesis, exclusions and how to reach you. “Not stated” and “no restriction” are different answers.</li>
         <li><strong>Not a registry.</strong> FundSpec keeps no list of investors and no list of adopters. There is nothing to sign up for.</li>
         <li><strong>Not verified.</strong> A valid file is well formed. Validation cannot confirm who published it or whether its claims are true.</li>
         <li><strong>Not a promise.</strong> A match on published criteria is a reason to look closer. It does not mean an investor will take a meeting or invest.</li>

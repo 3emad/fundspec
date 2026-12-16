@@ -14,7 +14,7 @@
 
 import { geographyName, isKnownCountry, isRegionCode, regionContains } from './regions.ts';
 import { daysBetween, todayUTC } from './dates.ts';
-import { RECOMMENDED_SECTORS, STAGE_LABELS, STALE_AFTER_DAYS, type Profile, type Stage } from './vocab.ts';
+import { DEAL_TYPE_LABELS, RECOMMENDED_SECTORS, STAGE_LABELS, STALE_AFTER_DAYS, type DealType, type Profile, type Stage } from './vocab.ts';
 
 export type Outcome = 'match' | 'conflict' | 'confirm';
 
@@ -30,6 +30,10 @@ export interface FounderQuery {
    * units. This is a single check, not the size of the round.
    */
   check: { amount: number; currency: string };
+  /** The kind of deal the founder is seeking. Omit to skip the comparison. */
+  dealType?: DealType;
+  /** The company's annual revenue, in whole currency units. Omit to skip the comparison. */
+  revenue?: { amount: number; currency: string };
   /** Today's date as YYYY-MM-DD. Defaults to the current UTC date. */
   today?: string;
 }
@@ -42,7 +46,7 @@ export interface Evidence {
 }
 
 export interface Finding {
-  criterion: 'status' | 'stage' | 'sector' | 'geography' | 'check' | 'exclusions' | 'freshness';
+  criterion: 'status' | 'stage' | 'sector' | 'geography' | 'deal' | 'check' | 'revenue' | 'exclusions' | 'freshness';
   label: string;
   outcome: Outcome;
   summary: string;
@@ -192,6 +196,64 @@ function checkFinding(profile: Profile, query: FounderQuery): Finding {
   return { ...base, outcome: 'match', summary: `${wanted} is within the published maximum of ${money(check.max!, currency)}. No minimum is published.`, evidence };
 }
 
+function dealFinding(profile: Profile, query: FounderQuery): Finding | undefined {
+  if (query.dealType === undefined) return undefined;
+  const evidence = [{ path: 'deal_types', value: profile.deal_types }];
+  const base = { criterion: 'deal' as const, label: 'Kind of deal', evidence };
+  const wanted = DEAL_TYPE_LABELS[query.dealType];
+  if (profile.deal_types === undefined) {
+    return { ...base, outcome: 'confirm', summary: 'The profile does not state which kinds of deal the investor does.' };
+  }
+  if (profile.deal_types === 'any') {
+    return { ...base, outcome: 'match', summary: 'The investor states that it does any kind of deal.' };
+  }
+  if (profile.deal_types.includes(query.dealType)) {
+    return { ...base, outcome: 'match', summary: `${wanted} is one of the published kinds of deal.` };
+  }
+  return { ...base, outcome: 'conflict', summary: `${wanted} is not one of the published kinds of deal.` };
+}
+
+function revenueFinding(profile: Profile, query: FounderQuery): Finding | undefined {
+  if (query.revenue === undefined) return undefined;
+  const base = { criterion: 'revenue' as const, label: 'Annual revenue' };
+  const { revenue } = profile;
+  if (revenue === undefined) {
+    return { ...base, outcome: 'confirm', summary: 'The profile does not state a revenue range.', evidence: [{ path: 'revenue', value: undefined }] };
+  }
+  const evidence: Evidence[] = [{ path: 'revenue.currency', value: revenue.currency }];
+  if (revenue.min !== undefined) evidence.push({ path: 'revenue.min', value: revenue.min });
+  if (revenue.max !== undefined) evidence.push({ path: 'revenue.max', value: revenue.max });
+
+  const { amount, currency } = query.revenue;
+  if (currency !== revenue.currency) {
+    return {
+      ...base,
+      outcome: 'confirm',
+      summary: `The published range is in ${revenue.currency} and the company's revenue is in ${currency}. FundSpec does not define a conversion, so compare at a dated exchange rate and confirm.`,
+      evidence,
+    };
+  }
+  const stated = money(amount, currency);
+  if (revenue.min !== undefined && amount < revenue.min) {
+    return { ...base, outcome: 'conflict', summary: `Revenue of ${stated} is below the published minimum of ${money(revenue.min, currency)}.`, evidence };
+  }
+  if (revenue.max !== undefined && amount > revenue.max) {
+    return { ...base, outcome: 'conflict', summary: `Revenue of ${stated} is above the published maximum of ${money(revenue.max, currency)}.`, evidence };
+  }
+  if (revenue.min !== undefined && revenue.max !== undefined) {
+    return {
+      ...base,
+      outcome: 'match',
+      summary: `Revenue of ${stated} is within the published range of ${money(revenue.min, currency)} to ${money(revenue.max, currency)}, bounds included.`,
+      evidence,
+    };
+  }
+  if (revenue.min !== undefined) {
+    return { ...base, outcome: 'match', summary: `Revenue of ${stated} meets the published minimum of ${money(revenue.min, currency)}. No maximum is published.`, evidence };
+  }
+  return { ...base, outcome: 'match', summary: `Revenue of ${stated} is within the published maximum of ${money(revenue.max!, currency)}. No minimum is published.`, evidence };
+}
+
 function exclusionsFinding(profile: Profile): Finding {
   const evidence = [{ path: 'exclusions', value: profile.exclusions }];
   const base = { criterion: 'exclusions' as const, label: 'Exclusions', evidence };
@@ -257,7 +319,9 @@ export function matchProfile(profile: Profile, query: FounderQuery): MatchReport
     stageFinding(profile, query),
     sectorFinding(profile, query),
     geographyFinding(profile, query),
+    dealFinding(profile, query),
     checkFinding(profile, query),
+    revenueFinding(profile, query),
     exclusionsFinding(profile),
     freshnessFinding(profile, query.today ?? todayUTC()),
   ].filter((finding): finding is Finding => finding !== undefined);

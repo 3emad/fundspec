@@ -80,6 +80,19 @@
         }
       }
     },
+    "deal_types": {
+      "description": "Kinds of deal the investor does: minority (a stake under half), majority (a controlling stake), buyout (all or nearly all of the company), debt, secondary (existing shares bought from holders). Either the string \"any\" or a non-empty list. Omit if not stated.",
+      "if": { "type": "string" },
+      "then": { "const": "any" },
+      "else": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "enum": ["minority", "majority", "buyout", "debt", "secondary"]
+        }
+      }
+    },
     "check": {
       "description": "The size of a single initial investment by this investor, in whole units of the currency. Not the size of the round. Bounds are inclusive. State min, max or both.",
       "type": "object",
@@ -102,6 +115,32 @@
           "description": "Largest initial check, inclusive, in whole currency units.",
           "type": "integer",
           "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "revenue": {
+      "description": "The annual revenue of the companies the investor backs, in whole units of the currency. Revenue, not profit. Bounds are inclusive. State min, max or both.",
+      "type": "object",
+      "required": ["currency"],
+      "minProperties": 2,
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "description": "ISO 4217 alphabetic currency code.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "min": {
+          "description": "Smallest annual revenue, inclusive, in whole currency units.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "max": {
+          "description": "Largest annual revenue, inclusive, in whole currency units. Zero means pre-revenue companies only.",
+          "type": "integer",
+          "minimum": 0,
           "maximum": 9007199254740991
         }
       }

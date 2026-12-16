@@ -17,6 +17,7 @@ export const NAV = [
   { href: '/examples/', label: 'Examples' },
   { href: '/generator/', label: 'Generator' },
   { href: '/validator/', label: 'Validator' },
+  { href: '/agents/', label: 'Agents' },
 ] as const;
 
 /** Every HTML route, for the sitemap and for the build check. */

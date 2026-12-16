@@ -2,6 +2,7 @@
   "name": "@fundspec/validator",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Reference validator and matcher for FundSpec v0.1 investor profiles.",
   "type": "module",
   "exports": {

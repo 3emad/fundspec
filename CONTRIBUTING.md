@@ -84,7 +84,10 @@ Where things are:
 
 ## Licence
 
-No licence has been applied to the repository yet. The proposal is CC0 1.0 for
-the specification, schema and examples and MIT for the tooling and website; see
-the README. By contributing you agree that your contribution may be released
-under those terms once they are confirmed.
+The specification, schema and examples (`spec/`, `examples/`) are dedicated to
+the public domain under CC0 1.0. Everything else is under the MIT licence. See
+the README.
+
+By contributing you agree that your contribution is released under the licence
+that applies to the files you change, and that you have the right to release it
+that way.

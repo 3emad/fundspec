@@ -162,14 +162,14 @@ before proposing a change to the specification. Changes are recorded in
 
 ## Licence
 
-**No licence has been applied yet.** The proposal, for the maintainers to
-confirm before anything is added:
+The repository carries two licences, by directory:
 
-- **CC0 1.0** for the specification text, the JSON Schema and the examples
-  (`spec/`, `examples/`), so that anyone can implement, quote and republish
-  the format without asking.
-- **MIT** for the tooling and the website (`validator/`, `website/`,
-  `scripts/`).
+- **CC0 1.0 Universal** for the specification text, the JSON Schema and the
+  examples: everything under [`spec/`](spec/LICENSE) and
+  [`examples/`](examples/LICENSE). Anyone can implement, quote, translate and
+  republish the format without asking and without attribution.
+- **MIT** for everything else, including the validator, the website and the
+  scripts. See [`LICENSE`](LICENSE).
 
-Until licence files are committed, all rights are reserved by default, which is
-not the intent. This should be settled before the draft is announced.
+Copies of the specification, schema and examples that the website serves are
+the same files and are under CC0 as well.

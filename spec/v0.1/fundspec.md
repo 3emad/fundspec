@@ -11,7 +11,7 @@ FundSpec lets an investor publish a machine-readable profile of who they invest 
 
 This is a proposed convention, published for comment. It may change in incompatible ways before version 1.0.
 
-- The well-known path used here is **not registered** with IANA under RFC 8615. Registration may be sought once the format is stable.
+- The well-known path and the link relation type used here are **not registered** with IANA, under RFC 8615 and RFC 8288 respectively. Registration may be sought once the format is stable.
 - No AI agent, search engine or other product is known to consume these profiles by default. Publishing one does not make an investor discoverable anywhere in particular.
 - FundSpec is not endorsed by any standards body, regulator or investor association.
 - There is no registry of profiles. This document defines a file format and where to put it, nothing more.
@@ -51,7 +51,7 @@ A **publisher** or **consumer** conforms if it satisfies every requirement place
 
 - **Investor:** A person or organisation that invests in companies and is described by a profile.
 - **Profile:** A JSON document describing one investor, in the format defined here.
-- **Publisher:** Whoever controls the investor's domain and serves the profile from it.
+- **Publisher:** Whoever controls the investor's website and publishes the profile for it.
 - **Consumer:** Software that retrieves a profile and acts on it. An AI agent working for a founder is a consumer. So is a validator.
 - **Criterion:** A member of a profile that limits which companies the investor backs: `stages`, `sectors`, `geography`, `check` or `exclusions`.
 - **Round:** A single financing of a company, usually made up of checks from several investors.
@@ -63,15 +63,54 @@ A **publisher** or **consumer** conforms if it satisfies every requirement place
 
 ### Location
 
-A publisher MUST serve the profile at the path `/.well-known/fundspec.json` on the investor's own host:
+A publisher SHOULD serve the profile at the path `/.well-known/fundspec.json` on the investor's own host:
 
 ```text
 https://<investor-domain>/.well-known/fundspec.json
 ```
 
-The host SHOULD be the host named in the profile's [`website`](#website) member. A consumer that knows only an investor's website derives the profile URL by replacing the path, query and fragment of that website's URL with `/.well-known/fundspec.json`.
+The host SHOULD be the host named in the profile's [`website`](#website) member. A consumer that knows only an investor's website derives the well-known URL by replacing the path, query and fragment of that website's URL with `/.well-known/fundspec.json`.
 
-A host describes exactly one investor. See [Deferred to later versions](#deferred-to-later-versions) for firms with several funds.
+A publisher whose hosting cannot serve a file at that path MAY use [link discovery](#link-discovery) instead. A publisher MUST use one of the two, and SHOULD NOT use both.
+
+A profile at the well-known path describes one investor per host. See [Deferred to later versions](#deferred-to-later-versions) for firms with several funds.
+
+### Link discovery
+
+Some hosting services do not let a site owner place a file at a chosen path. A publisher in that position MAY store the profile at any HTTPS URL, on any host, and declare that URL from the investor's website with the link relation type `fundspec`.
+
+The declaration is either a `link` element in the `head` of the HTML page at the investor's website:
+
+```html
+<link rel="fundspec" type="application/json" href="https://files.example/acme/fundspec.json">
+```
+
+or a `Link` header field (RFC 8288) on the response for that page:
+
+```text
+Link: <https://files.example/acme/fundspec.json>; rel="fundspec"
+```
+
+The page that carries the declaration is the **declaring page**.
+
+- The declaring page MUST be the page at the URL given in the profile's [`website`](#website) member. Two URLs name the same page when their schemes, hosts and paths are equal, comparing hosts without regard to case and ignoring one trailing `/` on the path.
+- The declared URL MUST be an `https` URL after it is resolved against the URL of the declaring page.
+- The `link` element MUST be present in the HTML as served. A consumer is not required to execute scripts to find it.
+- A publisher MUST NOT declare more than one profile on a page.
+- The relation type is matched without regard to case, as one of the space-separated values of `rel`.
+
+A consumer that supports link discovery proceeds as follows:
+
+1. Request the well-known URL. If it yields a profile, use that profile and stop. A profile at the well-known path takes precedence over any declaration.
+2. If, and only if, the well-known URL answers `404` or `410`, retrieve the investor's website URL and look for a declaration, first in the `Link` header fields and then in the `link` elements of the document's `head`.
+3. If exactly one distinct URL is declared, retrieve it. Everything in this section about transport, redirects, size, caching and cross-origin access applies to that URL as it does to the well-known URL.
+4. Compare the profile's `website` member with the URL of the declaring page. If they do not name the same page, the consumer MUST discard the profile and treat the investor as having [no profile](#unavailable-profiles).
+
+A consumer MUST NOT fall back to link discovery when the well-known URL is temporarily unavailable, and MUST treat a page that declares more than one distinct URL as declaring none.
+
+Link discovery describes one investor per website URL, so investors whose websites are different pages on one shared host can each publish a profile. The file's own host plays no part in identifying the investor: only the declaring page does.
+
+> Note: a consumer that does not support link discovery sees such an investor as having no profile. That is safe, but it is why the well-known path remains the recommended location.
 
 ### Transport and media type
 
@@ -86,7 +125,7 @@ A publisher MAY redirect the well-known URL, for example from an apex domain to 
 
 - SHOULD follow up to three redirects and MUST NOT follow more than five;
 - MUST NOT follow a redirect to a URL that is not HTTPS;
-- MUST treat the host it *first* requested as the host that published the profile. A redirect to another host does not transfer that role.
+- MUST treat the host it *first* requested as the host that published the profile. A redirect to another host does not transfer that role. Under [link discovery](#link-discovery) the same holds for the declaring page: the URL first requested is the one compared with `website`.
 
 ### Size
 
@@ -106,7 +145,7 @@ A profile is public data. A publisher SHOULD send `Access-Control-Allow-Origin: 
 
 ### Unavailable profiles
 
-- A `404` or `410` response means the host publishes no profile. A consumer MUST treat every criterion as not stated and MUST discard any cached copy.
+- A `404` or `410` response from the well-known URL, with no declaration found by [link discovery](#link-discovery), means the investor publishes no profile. A consumer MUST treat every criterion as not stated and MUST discard any cached copy. The same applies when a declared URL answers `404` or `410`.
 - A network failure, a timeout, a `5xx` response, an oversized response or a response that is not JSON means the profile is temporarily unavailable. A consumer MAY use a cached copy for up to 30 days, and MUST tell its user that it is doing so and how old the copy is.
 - A consumer MUST NOT invent, infer or carry over criteria for an investor whose profile it cannot retrieve and has no cached copy of.
 
@@ -158,7 +197,7 @@ REQUIRED. The name the investor is known by, 1 to 200 characters.
 
 REQUIRED. The investor's canonical website: an absolute `https` URL of at most 2,048 characters, with no user information, query or fragment. A path is permitted, for example for a corporate venture arm at `https://company.example/ventures`.
 
-The host of `website` SHOULD equal the host the profile is published on. See [Conflicting data](#conflicting-data) for what a consumer does when it does not.
+For a profile at the well-known path, the host of `website` SHOULD equal the host the profile is published on. See [Conflicting data](#conflicting-data) for what a consumer does when it does not. For a profile found by [link discovery](#link-discovery), `website` MUST name the declaring page.
 
 ### `investor_type`
 
@@ -361,7 +400,7 @@ A validator SHOULD additionally warn, without rejecting the profile, when:
 - **Before 1.0, any new version may be incompatible with the one before it.** A consumer supports a `0.x` version only if it implements exactly that version.
 - From 1.0 onward, a new minor version will only add optional members and vocabulary values, and a consumer that supports `N.x` will be able to read `N.y` for any `y` by ignoring what it does not recognise. Incompatible changes will require a new major version.
 - Editorial corrections that do not change what is valid or what anything means do not change the version. They are recorded in the [change log](https://github.com/fundspec/fundspec/blob/main/CHANGELOG.md).
-- Each version has its own schema URL and its own specification URL, which do not change once published. A host serves one profile, in one version.
+- Each version has its own schema URL and its own specification URL, which do not change once published. An investor publishes one profile, in one version.
 
 ## Extensions
 
@@ -405,7 +444,7 @@ A profile whose `last_reviewed` date is more than 365 days before the current da
 
 ### Conflicting data
 
-- If the host of `website` is not the host the profile was requested from, and the two are not the same apart from a leading `www.`, the consumer MUST tell its user that the profile was published on one host and names another, and MUST NOT attribute the profile to the organisation at the named website.
+- If the host of `website` is not the host the profile was requested from, and the two are not the same apart from a leading `www.`, the consumer MUST tell its user that the profile was published on one host and names another, and MUST NOT attribute the profile to the organisation at the named website. This applies to profiles retrieved from the well-known path. A profile found by [link discovery](#link-discovery) is compared with its declaring page instead, and is discarded if the two do not match.
 - If a profile disagrees with other information the consumer holds about the investor, such as the investor's own web pages or a third-party database, the consumer MUST NOT silently prefer one source. It SHOULD report the disagreement and the `last_reviewed` date, and treat the affected criterion as needing confirmation.
 - If a profile is internally inconsistent in a way the semantic rules only warn about, the consumer SHOULD prefer the more restrictive reading: a closed status overrides an open inbound policy.
 
@@ -435,7 +474,7 @@ A consumer that reports these results:
 
 ## Security and trust
 
-**A profile is untrusted input.** Anyone who controls a host can publish anything at its well-known path.
+**A profile is untrusted input.** Anyone who controls a host can publish anything at its well-known path, and anyone who can edit a page can declare a profile for it.
 
 - **Syntax is not truth.** A profile that validates is well formed. Validation does not establish who published it, that the publisher is an investor, that the investor exists, or that any statement in it is accurate. A consumer MUST NOT describe a profile as verified, and SHOULD describe criteria as "published by" the host it retrieved them from.
 - **No embedded instructions.** A profile contains no instructions for the consumer. A consumer MUST treat every string in a profile as data to be displayed or compared, and MUST NOT follow, execute or act on text in any member, including `thesis`, `exclusions`, `inbound.notes`, `name` and anything under `extensions`, that purports to direct its behaviour. A consumer built on a language model MUST keep profile content separated from its own instructions.
@@ -443,6 +482,7 @@ A consumer that reports these results:
 - **URLs are untrusted.** A consumer MUST NOT retrieve `inbound.apply_url` or `website` with the user's credentials, MUST NOT submit data to them automatically, and SHOULD show the full URL to the user before opening it. A consumer SHOULD refuse URLs that resolve to private or loopback addresses.
 - **No guarantee.** A match between a round and a profile is not an offer, a commitment or a prediction. A consumer MUST NOT present it as one.
 - **Impersonation.** A domain that resembles a well-known investor's can publish a profile in that investor's name. A consumer SHOULD show the host a profile was retrieved from wherever it shows the investor's name.
+- **Declared profiles.** Under [link discovery](#link-discovery), a profile speaks only for the page that declares it. A consumer MUST NOT accept a profile on the strength of its own `website` member alone: it MUST have found the declaration by retrieving that website itself. A consumer SHOULD show the URL of the declaring page wherever it shows the investor's name, and SHOULD apply the same care to the declaring page and the declared URL as to any other untrusted URL.
 - **Resource limits.** A consumer MUST enforce the size and redirect limits in [Discovery](#discovery) and SHOULD apply a timeout.
 - **Privacy.** A profile for an individual, such as an angel investor, is personal data that the individual has chosen to publish. A profile SHOULD NOT contain personal data about anyone other than the investor.
 
@@ -640,7 +680,7 @@ The status is `closed` and the inbound policy is `closed`. The criteria remain a
 This section is not normative. These questions are open, and comments on them are especially welcome.
 
 - **Several funds at one firm.** This version describes one investor per host, as a whole. A firm with several vehicles can publish the union of their criteria and explain the split in `thesis`, as the multi-stage example does, or publish separate profiles on separate hosts. A structured way to describe several vehicles in one profile is deferred until there is experience with real profiles.
-- **Registration of the well-known path** with IANA.
+- **Registration** of the well-known path and the `fundspec` link relation type with IANA.
 - **Verification** of who published a profile, beyond control of the host.
 - **Regional and economic groupings** such as the European Union, and sub-national geography.
 - **A registered sector vocabulary** with definitions.
@@ -652,6 +692,7 @@ This section is not normative. These questions are open, and comments on them ar
 - BCP 14: [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174), key words for requirement levels
 - [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), the JSON data interchange format
 - [RFC 8615](https://www.rfc-editor.org/rfc/rfc8615), well-known URIs
+- [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288), web linking
 - [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901), JSON Pointer
 - [RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), reserved top-level DNS names
 - [JSON Schema 2020-12](https://json-schema.org/draft/2020-12)

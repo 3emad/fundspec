@@ -119,6 +119,8 @@ function render(): void {
 
   const host = publishHost(state.website) ?? 'your-domain';
   for (const slot of document.querySelectorAll<HTMLElement>('[data-host]')) slot.textContent = host;
+  const website = publishHost(state.website) ? state.website.trim() : 'https://your-domain';
+  for (const slot of document.querySelectorAll<HTMLElement>('[data-website]')) slot.textContent = website;
 }
 
 function replaceForm(state: FormState, message: string): void {

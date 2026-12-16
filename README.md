@@ -9,6 +9,9 @@ An investor publishes one small JSON file on their own domain:
 https://<investor-domain>/.well-known/fundspec.json
 ```
 
+A site that cannot serve a file at that path can declare the profile's address
+from its home page instead, with `<link rel="fundspec" href="...">`.
+
 The file states who the investor backs (stage, sectors, geography, check size)
 and how they want to be approached, so that software acting for a founder can
 answer three questions: who is a fit for this round, why, and how should they
@@ -23,7 +26,8 @@ be approached?
 
 FundSpec is a proposed convention. It is honest to say so:
 
-- The `/.well-known/fundspec.json` path is **not registered** with IANA.
+- The `/.well-known/fundspec.json` path and the `fundspec` link relation type
+  are **not registered** with IANA.
 - No AI agent or other product is known to read these files by default.
 - No standards body, regulator or investor association endorses it.
 - There is no registry of profiles and no list of adopters.

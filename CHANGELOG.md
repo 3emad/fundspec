@@ -21,6 +21,11 @@ repository does not publish releases yet.
 - Discovery at `https://<investor-domain>/.well-known/fundspec.json`, with rules
   for media type, redirects, a 65,536-byte limit, caching and cross-origin
   access. The path is not registered with IANA.
+- Link discovery: a site that cannot serve a file at the well-known path can
+  declare the profile's URL from the page at its `website` with
+  `<link rel="fundspec">` or a `Link` header. The profile's `website` must
+  name the declaring page, the well-known path takes precedence, and the
+  relation type is not registered with IANA.
 - Semantic rules S1 to S4, which JSON Schema cannot express.
 - Processing rules for unsupported versions, unknown members, stale profiles,
   conflicting data and currency differences.
@@ -39,6 +44,8 @@ repository does not publish releases yet.
 - Reference matcher: compares a founder's round with one profile and reports
   match, conflict or confirm per criterion, with the published fields each
   finding rests on. It produces no score.
+- Discovery helpers: find a declared profile in HTML or `Link` headers and
+  check that it names the declaring page. They make no network requests.
 - Fictional examples (`examples/`) and deliberately broken ones
   (`examples/invalid/`).
 

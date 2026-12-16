@@ -145,7 +145,7 @@ function replaceForm(state: FormState, message: string): void {
 
 function importProfile(source: string, label: string): void {
   if (source.trim() === '') {
-    importStatus.textContent = 'There is nothing to import. Paste the contents of a fund.json first.';
+    importStatus.textContent = 'There is nothing to import. Paste the contents of a fundspec.json first.';
     return;
   }
   const result = validateText(source);
@@ -181,8 +181,8 @@ form.addEventListener('submit', (event) => event.preventDefault());
 document.querySelector('#gen-download')!.addEventListener('click', () => {
   showAll = true;
   render();
-  downloadText('fund.json', text);
-  announce('Downloaded fund.json.');
+  downloadText('fundspec.json', text);
+  announce('Downloaded fundspec.json.');
 });
 
 document.querySelector('[data-copy="gen-output"]')!.addEventListener('click', () => {

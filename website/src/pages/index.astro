@@ -24,7 +24,7 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
 
 <Base
   title="FundSpec: publish who you invest in"
-  description="FundSpec is a proposed open format for a machine-readable investor profile, published at /.well-known/fund.json on the investor's own domain. Draft for public comment."
+  description="FundSpec is a proposed open format for a machine-readable investor profile, published at /.well-known/fundspec.json on the investor's own domain. Draft for public comment."
 >
   <section class="hero">
     <div class="wrap">
@@ -36,7 +36,7 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
           check size, tell whether you fit a round, and see how you want to be approached.
         </p>
         <div class="actions">
-          <a class="button primary" href="/generator/">Create fund.json</a>
+          <a class="button primary" href="/generator/">Create fundspec.json</a>
           <a class="button" href="/spec/">Read the spec</a>
         </div>
         <p class="fineprint">
@@ -48,9 +48,9 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
         <CodeBlock
           code={EXAMPLES.vc!}
           id="hero-example"
-          name="https://halcyon.example/.well-known/fund.json"
+          name="https://halcyon.example/.well-known/fundspec.json"
           href="/examples/vc.json"
-          saveAs="fund.json"
+          saveAs="fundspec.json"
           label="the example profile"
         />
         <figcaption>
@@ -76,12 +76,12 @@ const embedded = JSON.stringify(profiles).replace(/</g, '\\u003c');
         <li>
           <h3>Publish</h3>
           <p>Serve the file over HTTPS from your own domain, at one fixed path.</p>
-          <pre><code>https://your-domain/.well-known/fund.json</code></pre>
+          <pre><code>https://your-domain/.well-known/fundspec.json</code></pre>
         </li>
         <li>
           <h3>Check</h3>
           <p>Fetch it back, then paste it into the <a href="/validator/">validator</a>, which runs in your browser.</p>
-          <pre><code>curl -fsS https://your-domain/.well-known/fund.json</code></pre>
+          <pre><code>curl -fsS https://your-domain/.well-known/fundspec.json</code></pre>
         </li>
       </ol>
     </div>

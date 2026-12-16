@@ -5,6 +5,7 @@
  */
 
 import {
+  DEAL_TYPES,
   INBOUND_POLICIES,
   INVESTOR_TYPES,
   RECOMMENDED_SECTORS,
@@ -34,9 +35,14 @@ export interface FormState {
   regions: string[];
   /** Country codes as typed, separated by commas or spaces. */
   countries: string;
+  dealTypesMode: CriterionMode;
+  dealTypes: string[];
   checkCurrency: string;
   checkMin: string;
   checkMax: string;
+  revenueCurrency: string;
+  revenueMin: string;
+  revenueMax: string;
   thesis: string;
   exclusionsMode: ExclusionsMode;
   /** One exclusion per line. */
@@ -64,9 +70,14 @@ export function emptyState(today: string): FormState {
     geographyMode: 'unstated',
     regions: [],
     countries: '',
+    dealTypesMode: 'unstated',
+    dealTypes: [],
     checkCurrency: 'USD',
     checkMin: '',
     checkMax: '',
+    revenueCurrency: 'USD',
+    revenueMin: '',
+    revenueMax: '',
     thesis: '',
     exclusionsMode: 'unstated',
     exclusions: '',
@@ -124,6 +135,17 @@ function inOrder(selected: string[], order: readonly string[]): string[] {
   return order.filter((value) => selected.includes(value));
 }
 
+/** A currency and one or two amounts as typed, or undefined when no amount is given. */
+function amountRange(currency: string, minText: string, maxText: string): Record<string, unknown> | undefined {
+  const min = parseAmount(minText);
+  const max = parseAmount(maxText);
+  if (min === undefined && max === undefined) return undefined;
+  const range: Record<string, unknown> = { currency: currency.trim().toUpperCase() };
+  if (min !== undefined) range.min = min;
+  if (max !== undefined) range.max = max;
+  return range;
+}
+
 /** Build a profile object from the form. Optional members left blank are omitted. */
 export function formToProfile(state: FormState): Record<string, unknown> {
   const profile: Record<string, unknown> = {};
@@ -152,14 +174,13 @@ export function formToProfile(state: FormState): Record<string, unknown> {
     profile.geography = unique([...inOrder(state.regions, REGION_CODES), ...countries]);
   }
 
-  const min = parseAmount(state.checkMin);
-  const max = parseAmount(state.checkMax);
-  if (min !== undefined || max !== undefined) {
-    const check: Record<string, unknown> = { currency: state.checkCurrency.trim().toUpperCase() };
-    if (min !== undefined) check.min = min;
-    if (max !== undefined) check.max = max;
-    profile.check = check;
-  }
+  if (state.dealTypesMode === 'any') profile.deal_types = 'any';
+  else if (state.dealTypesMode === 'list') profile.deal_types = inOrder(state.dealTypes, DEAL_TYPES);
+
+  const check = amountRange(state.checkCurrency, state.checkMin, state.checkMax);
+  if (check) profile.check = check;
+  const revenue = amountRange(state.revenueCurrency, state.revenueMin, state.revenueMax);
+  if (revenue) profile.revenue = revenue;
 
   const thesis = state.thesis.trim();
   if (thesis) profile.thesis = thesis;
@@ -194,7 +215,9 @@ const KNOWN_MEMBERS = new Set([
   'stages',
   'sectors',
   'geography',
+  'deal_types',
   'check',
+  'revenue',
   'thesis',
   'exclusions',
   'inbound',
@@ -265,6 +288,17 @@ export function profileToForm(profile: unknown, today: string): ImportResult {
   state.countries = geography.filter((code) => !(REGION_CODES as readonly string[]).includes(code)).join(', ');
   if ('geography' in profile && state.geographyMode === 'unstated') ignored.push('geography');
 
+  state.dealTypesMode = criterionMode(profile.deal_types);
+  const dealTypes = strings(profile.deal_types);
+  state.dealTypes = inOrder(dealTypes, DEAL_TYPES);
+  if (dealTypes.length !== state.dealTypes.length || ('deal_types' in profile && state.dealTypesMode === 'unstated')) ignored.push('deal_types (some values)');
+
+  if (isRecord(profile.revenue)) {
+    state.revenueCurrency = text(profile.revenue.currency) || state.revenueCurrency;
+    state.revenueMin = text(profile.revenue.min);
+    state.revenueMax = text(profile.revenue.max);
+  } else if ('revenue' in profile) ignored.push('revenue');
+
   if (isRecord(profile.check)) {
     state.checkCurrency = text(profile.check.currency) || state.checkCurrency;
     state.checkMin = text(profile.check.min);
@@ -302,6 +336,10 @@ export function fieldForPointer(pointer: string): string | undefined {
     [/^\/stages(\/|$)/, 'stages'],
     [/^\/sectors(\/|$)/, 'sectors'],
     [/^\/geography(\/|$)/, 'geography'],
+    [/^\/deal_types(\/|$)/, 'dealTypes'],
+    [/^\/revenue\/currency$/, 'revenueCurrency'],
+    [/^\/revenue\/max$/, 'revenueMax'],
+    [/^\/revenue(\/min)?$/, 'revenueMin'],
     [/^\/check\/currency$/, 'checkCurrency'],
     [/^\/check\/max$/, 'checkMax'],
     [/^\/check(\/min)?$/, 'checkMin'],

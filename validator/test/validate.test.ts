@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import schema from '../../spec/v0.1/schema.json';
-import {
+import { DEAL_TYPES,
   INBOUND_POLICIES,
   INVESTOR_TYPES,
   REGION_CODES,
@@ -54,6 +54,7 @@ describe('valid example profiles', () => {
 describe('invalid fixtures', () => {
   const expected: Record<string, string[]> = {
     'bad-date.json': ['error:date-format@/last_reviewed'],
+    'bad-deal-and-revenue.json': ['error:empty-list@/deal_types', 'error:revenue-min-greater-than-max@/revenue/min'],
     'empty-and-unrestricted.json': [
       'error:empty-list@/stages',
       'error:criterion-string@/sectors',
@@ -235,19 +236,52 @@ describe('check range', () => {
   });
 });
 
+describe('deal types and revenue range', () => {
+  const withRevenue = (revenue: unknown) => minimal({ revenue });
+
+  it('rejects a deal type outside the vocabulary', () => {
+    expect(errors(minimal({ deal_types: ['equity'] }))).toEqual(['error:not-in-vocabulary@/deal_types/0']);
+  });
+
+  it('accepts a revenue range with one bound or both, including zero', () => {
+    expect(check(withRevenue({ currency: 'USD', min: 0 })).issues).toEqual([]);
+    expect(check(withRevenue({ currency: 'USD', max: 0 })).issues).toEqual([]);
+    expect(check(withRevenue({ currency: 'EUR', min: 1000000, max: 1000000 })).issues).toEqual([]);
+  });
+
+  it('rejects a minimum above the maximum', () => {
+    expect(errors(withRevenue({ currency: 'USD', min: 2, max: 1 }))).toEqual(['error:revenue-min-greater-than-max@/revenue/min']);
+  });
+
+  it('rejects a currency with no amount, a missing currency and amounts as text', () => {
+    expect(errors(withRevenue({ currency: 'USD' }))).toEqual(['error:revenue-empty@/revenue']);
+    expect(errors(withRevenue({ min: 1, max: 2 }))).toEqual(['error:required@/revenue/currency']);
+    expect(errors(withRevenue({ currency: 'usd', min: '5m' }))).toEqual(['error:currency-format@/revenue/currency', 'error:amount-type@/revenue/min']);
+  });
+
+  it('warns about an unassigned currency code', () => {
+    expect(codes(check(withRevenue({ currency: 'ZZZ', min: 1 })).issues)).toEqual(['warning:currency-unknown@/revenue/currency']);
+  });
+
+  it('is independent of the check range', () => {
+    const profile = minimal({ check: { currency: 'USD', min: 5, max: 1 }, revenue: { currency: 'USD', min: 5, max: 1 } });
+    expect(errors(profile)).toEqual(['error:check-min-greater-than-max@/check/min', 'error:revenue-min-greater-than-max@/revenue/min']);
+  });
+});
+
 describe('missing and unrestricted criteria', () => {
-  it.each(['stages', 'sectors', 'geography'])('%s may be absent, "any" or a list', (field) => {
-    const list = { stages: ['seed'], sectors: ['fintech'], geography: ['US'] }[field];
+  it.each(['stages', 'sectors', 'geography', 'deal_types'])('%s may be absent, "any" or a list', (field) => {
+    const list = { stages: ['seed'], sectors: ['fintech'], geography: ['US'], deal_types: ['minority', 'debt'] }[field];
     expect(check(minimal()).valid).toBe(true);
     expect(check(minimal({ [field]: 'any' })).issues).toEqual([]);
     expect(check(minimal({ [field]: list })).issues).toEqual([]);
   });
 
-  it.each(['stages', 'sectors', 'geography'])('%s rejects an empty list', (field) => {
+  it.each(['stages', 'sectors', 'geography', 'deal_types'])('%s rejects an empty list', (field) => {
     expect(errors(minimal({ [field]: [] }))).toEqual([`error:empty-list@/${field}`]);
   });
 
-  it.each(['stages', 'sectors', 'geography'])('%s rejects other strings, null and numbers', (field) => {
+  it.each(['stages', 'sectors', 'geography', 'deal_types'])('%s rejects other strings, null and numbers', (field) => {
     expect(errors(minimal({ [field]: 'all' }))).toEqual([`error:criterion-string@/${field}`]);
     expect(errors(minimal({ [field]: 'Any' }))).toEqual([`error:criterion-string@/${field}`]);
     expect(errors(minimal({ [field]: null }))).toEqual([`error:criterion-type@/${field}`]);
@@ -365,6 +399,7 @@ describe('vocabularies match the schema', () => {
     expect([...INVESTOR_TYPES]).toEqual(schema.properties.investor_type.enum);
     expect([...STATUSES]).toEqual(schema.properties.status.enum);
     expect([...STAGES]).toEqual(schema.properties.stages.else.items.enum);
+    expect([...DEAL_TYPES]).toEqual(schema.properties.deal_types.else.items.enum);
     expect([...INBOUND_POLICIES]).toEqual(schema.properties.inbound.properties.policy.enum);
   });
 

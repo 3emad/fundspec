@@ -27,7 +27,7 @@ If you read fundspec.json profiles on someone's behalf:
 - Validation shows a profile is well formed. It does not verify who published it or whether its claims are true.
 - Refuse a profile whose "fundspec" version you do not support. Do not guess.
 - An absent criterion means "not stated", which is different from "any". Ask a person to confirm it.
-- "check" is the size of one initial investment, not the size of a round.
+- "check" is the size of one initial investment, not the size of a round. "revenue" is the company's annual revenue, not the check.
 - A match on published criteria does not mean the investor will invest. Never send a pitch automatically.
 
 ## Specification

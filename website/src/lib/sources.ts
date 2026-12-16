@@ -57,13 +57,13 @@ export const EXAMPLE_INFO: ExampleInfo[] = [
     slug: 'private-equity',
     title: 'A private equity firm',
     short: 'Private equity firm',
-    summary: 'A buyer of established, profitable businesses: the stage is "established", the check is the equity for one transaction, and the majority-stake preference is stated in the thesis.',
+    summary: 'A buyer of established, profitable businesses: the stage is "established", deal types are majority stakes and buyouts, a revenue range says how large a company it looks for, and the check is the equity for one transaction.',
   },
   {
     slug: 'family-office',
     title: 'A family office',
     short: 'Family office',
-    summary: "One family's capital, invested in minority stakes in any sector across two regions, at growth stage and in established businesses, by introduction only.",
+    summary: "One family's capital, invested through minority stakes and secondary purchases in any sector across two regions, at growth stage and in established businesses, by introduction only.",
   },
   {
     slug: 'closed-fund',
@@ -88,5 +88,6 @@ export const INVALID_INFO: InvalidInfo[] = [
   { slug: 'wrong-vocabulary', title: 'Wrong vocabulary and types', problem: 'Capitalised stage, an http URL, a lowercase currency, an amount as text and a misspelled field.' },
   { slug: 'empty-and-unrestricted', title: 'Empty list and "all"', problem: 'An empty list, "all" where "any" is meant, and country names where codes are needed.' },
   { slug: 'min-greater-than-max', title: 'Minimum above maximum', problem: 'Passes the schema but breaks semantic rule S1.' },
+  { slug: 'bad-deal-and-revenue', title: 'Empty deal types, revenue reversed', problem: 'An empty "deal_types" list, and a revenue minimum above the maximum.' },
   { slug: 'bad-date', title: 'Impossible date', problem: '"last_reviewed" is 30 February.' },
 ];

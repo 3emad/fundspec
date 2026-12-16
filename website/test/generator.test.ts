@@ -14,7 +14,7 @@ describe('generator round trips', () => {
   // including the order of members, must come back exactly.
   const asSets = (text: string): string =>
     JSON.stringify(JSON.parse(text), (key, value: unknown) =>
-      ['stages', 'sectors', 'geography'].includes(key) && Array.isArray(value) ? [...(value as string[])].sort() : value,
+      ['stages', 'sectors', 'geography', 'deal_types'].includes(key) && Array.isArray(value) ? [...(value as string[])].sort() : value,
     );
 
   it.each(valid)('%s survives import and export', (name) => {
@@ -88,6 +88,30 @@ describe('formToProfile', () => {
     expect(profile.sectors).toEqual(['ai', 'fintech', 'supply-chain', 'r-and-d-tools']);
     expect(profile.geography).toEqual(['150', 'US', 'CA', 'GB']);
     expect(profile.check).toEqual({ currency: 'EUR', min: 250000, max: 1500000 });
+  });
+
+  it('writes deal types and a revenue range', () => {
+    const profile = formToProfile({
+      ...emptyState(TODAY),
+      dealTypesMode: 'list',
+      dealTypes: ['buyout', 'majority'],
+      revenueCurrency: 'gbp',
+      revenueMin: '5m',
+      revenueMax: '0',
+    });
+    expect(profile.deal_types).toEqual(['majority', 'buyout']);
+    expect(profile.revenue).toEqual({ currency: 'GBP', min: 5000000, max: 0 });
+    const issue = validateProfile(profile, { today: TODAY }).issues.find((entry) => entry.pointer.startsWith('/revenue'));
+    expect(issue?.code).toBe('revenue-min-greater-than-max');
+    expect(fieldForPointer(issue!.pointer)).toBe('revenueMin');
+    expect(fieldForPointer('/deal_types/0')).toBe('dealTypes');
+  });
+
+  it('leaves deal types and revenue out when they are not stated', () => {
+    const profile = formToProfile({ ...emptyState(TODAY), revenueCurrency: 'EUR', dealTypes: ['debt'] });
+    expect('deal_types' in profile).toBe(false);
+    expect('revenue' in profile).toBe(false);
+    expect(formToProfile({ ...emptyState(TODAY), dealTypesMode: 'any' }).deal_types).toBe('any');
   });
 
   it('leaves the check out when no amount is given', () => {

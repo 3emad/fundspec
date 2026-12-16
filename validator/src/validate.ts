@@ -396,6 +396,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
         '/status': 'Add "status": "active", "paused" or "closed".',
         '/last_reviewed': 'Add "last_reviewed" with the date you last confirmed the profile, as YYYY-MM-DD.',
         '/check/currency': 'Add "currency" with an ISO 4217 code such as "USD".',
+        '/revenue/currency': 'Add "currency" with an ISO 4217 code such as "USD".',
         '/inbound/policy': 'Add "policy": "open", "warm-intro" or "closed".',
       };
       return make('required', at, `Required field "${missing}" is missing.`, fixes[at] ?? `Add "${missing}".`);
@@ -477,7 +478,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
           'Wrap the extension data in an object, such as { "key": "value" }.',
         );
       }
-      if (/^\/(stages|sectors|geography)$/.test(pointer)) {
+      if (/^\/(stages|sectors|geography|deal_types)$/.test(pointer)) {
         return make(
           'criterion-type',
           pointer,
@@ -485,7 +486,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
           'Write "any" for no restriction, use a list such as ["seed"], or remove the field if you do not want to state it.',
         );
       }
-      if (/^\/check\/(min|max)$/.test(pointer)) {
+      if (/^\/(check|revenue)\/(min|max)$/.test(pointer)) {
         return make(
           'amount-type',
           pointer,
@@ -521,6 +522,14 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
       );
 
     case 'minProperties':
+      if (pointer === '/revenue') {
+        return make(
+          'revenue-empty',
+          pointer,
+          '"revenue" states a currency but no amount.',
+          'Add "min", "max" or both. Remove "revenue" if you do not want to state a revenue range.',
+        );
+      }
       return make(
         'check-empty',
         pointer,
@@ -576,7 +585,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
             : `Start the URL with "https://", for example "https://${text.replace(/^[a-z]*:?\/*/i, '') || 'example.com'}".`,
         );
       }
-      if (pointer === '/check/currency') {
+      if (pointer === '/check/currency' || pointer === '/revenue/currency') {
         const upper = text.toUpperCase();
         return make(
           'currency-format',
@@ -687,21 +696,25 @@ function semanticIssues(value: Record<string, unknown>, today: string): Issue[] 
   const warning = (code: string, pointer: string, message: string, fix: string) =>
     issues.push(issue('warning', 'semantic', code, pointer, message, fix));
 
-  const check = value.check;
-  if (isPlainObject(check)) {
-    const { min, max, currency } = check;
+  for (const [member, noun] of [
+    ['check', 'check'],
+    ['revenue', 'revenue'],
+  ] as const) {
+    const range = value[member];
+    if (!isPlainObject(range)) continue;
+    const { min, max, currency } = range;
     if (Number.isInteger(min) && Number.isInteger(max) && (min as number) > (max as number)) {
       error(
-        'check-min-greater-than-max',
-        '/check/min',
-        `The minimum check (${String(min)}) is greater than the maximum (${String(max)}).`,
+        `${member}-min-greater-than-max`,
+        `/${member}/min`,
+        `The minimum ${noun} (${String(min)}) is greater than the maximum (${String(max)}).`,
         'Swap the two amounts, or correct whichever is wrong. "min" must not be greater than "max".',
       );
     }
     if (typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) && knownCurrency(currency) === false) {
       warning(
         'currency-unknown',
-        '/check/currency',
+        `/${member}/currency`,
         `"${currency}" is not a currency code this validator recognises.`,
         'Check the code against ISO 4217. Common codes are "USD", "EUR" and "GBP".',
       );

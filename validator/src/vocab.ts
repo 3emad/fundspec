@@ -71,6 +71,17 @@ export const STAGE_LABELS: Record<Stage, string> = {
   established: 'Established business (not raising venture rounds)',
 };
 
+export const DEAL_TYPES = ['minority', 'majority', 'buyout', 'debt', 'secondary'] as const;
+export type DealType = (typeof DEAL_TYPES)[number];
+
+export const DEAL_TYPE_LABELS: Record<DealType, string> = {
+  minority: 'Minority stake',
+  majority: 'Majority stake',
+  buyout: 'Buyout',
+  debt: 'Debt',
+  secondary: 'Secondary purchase',
+};
+
 export const INBOUND_POLICIES = ['open', 'warm-intro', 'closed'] as const;
 export type InboundPolicy = (typeof INBOUND_POLICIES)[number];
 
@@ -180,11 +191,14 @@ export const SECTOR_LABELS: Record<(typeof RECOMMENDED_SECTORS)[number], string>
   wellness: 'Wellness and fitness',
 };
 
-export interface Check {
+/** An inclusive range of whole currency units. At least one bound is present. */
+export interface AmountRange {
   currency: string;
   min?: number;
   max?: number;
 }
+
+export type Check = AmountRange;
 
 export interface Inbound {
   policy: InboundPolicy;
@@ -203,7 +217,9 @@ export interface Profile {
   stages?: 'any' | Stage[];
   sectors?: 'any' | string[];
   geography?: 'any' | string[];
+  deal_types?: 'any' | DealType[];
   check?: Check;
+  revenue?: AmountRange;
   thesis?: string;
   exclusions?: string[];
   inbound?: Inbound;
@@ -222,7 +238,9 @@ export const CANONICAL_KEY_ORDER = [
   'stages',
   'sectors',
   'geography',
+  'deal_types',
   'check',
+  'revenue',
   'thesis',
   'exclusions',
   'inbound',

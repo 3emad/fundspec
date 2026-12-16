@@ -16,12 +16,21 @@
   "geography": [
     "021"
   ],
+  "deal_types": [
+    "majority",
+    "buyout"
+  ],
   "check": {
     "currency": "USD",
     "min": 10000000,
     "max": 75000000
   },
-  "thesis": "We buy majority stakes in profitable, owner-run businesses in North America and back the existing management team. We do not invest in startups or in companies that are not yet profitable.",
+  "revenue": {
+    "currency": "USD",
+    "min": 10000000,
+    "max": 150000000
+  },
+  "thesis": "We buy profitable, owner-run businesses in North America and back the existing management team. We do not invest in startups or in companies that are not yet profitable.",
   "exclusions": [
     "Pre-revenue companies",
     "Turnarounds"
@@ -29,7 +38,7 @@
   "inbound": {
     "policy": "open",
     "apply_url": "https://ironbridge.example/owners",
-    "notes": "Owners and their advisers can write to us directly. Tell us your revenue, earnings and what you want from a sale."
+    "notes": "Owners and their advisers can write to us directly. Tell us your earnings and what you want from a sale."
   },
   "last_reviewed": "2026-12-10"
 }

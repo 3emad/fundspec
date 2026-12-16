@@ -1,0 +1,326 @@
+/**
+ * The generator's form model: pure functions between what a person types
+ * (FormState) and a FundSpec profile object. Kept free of DOM access so the
+ * round trip can be tested.
+ */
+
+import {
+  INBOUND_POLICIES,
+  INVESTOR_TYPES,
+  RECOMMENDED_SECTORS,
+  REGION_CODES,
+  SCHEMA_URL,
+  STAGES,
+  STATUSES,
+  SUPPORTED_VERSION,
+} from '@fundspec/validator';
+
+export type CriterionMode = 'unstated' | 'any' | 'list';
+export type ExclusionsMode = 'unstated' | 'none' | 'list';
+
+export interface FormState {
+  includeSchema: boolean;
+  name: string;
+  website: string;
+  investorType: string;
+  status: string;
+  stagesMode: CriterionMode;
+  stages: string[];
+  sectorsMode: CriterionMode;
+  sectors: string[];
+  /** Sector slugs outside the recommended list, as typed, separated by commas. */
+  sectorsOther: string;
+  geographyMode: CriterionMode;
+  regions: string[];
+  /** Country codes as typed, separated by commas or spaces. */
+  countries: string;
+  checkCurrency: string;
+  checkMin: string;
+  checkMax: string;
+  thesis: string;
+  exclusionsMode: ExclusionsMode;
+  /** One exclusion per line. */
+  exclusions: string;
+  inboundPolicy: string;
+  applyUrl: string;
+  inboundNotes: string;
+  lastReviewed: string;
+  /** Extension data carried through an import untouched. The form does not edit it. */
+  extensions: Record<string, unknown> | null;
+}
+
+export function emptyState(today: string): FormState {
+  return {
+    includeSchema: true,
+    name: '',
+    website: '',
+    investorType: '',
+    status: 'active',
+    stagesMode: 'unstated',
+    stages: [],
+    sectorsMode: 'unstated',
+    sectors: [],
+    sectorsOther: '',
+    geographyMode: 'unstated',
+    regions: [],
+    countries: '',
+    checkCurrency: 'USD',
+    checkMin: '',
+    checkMax: '',
+    thesis: '',
+    exclusionsMode: 'unstated',
+    exclusions: '',
+    inboundPolicy: '',
+    applyUrl: '',
+    inboundNotes: '',
+    lastReviewed: today,
+    extensions: null,
+  };
+}
+
+/** Turn free text into a sector slug: "Developer Tools" becomes "developer-tools". */
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Read an amount as typed. Accepts digits with optional separators and the
+ * suffixes k and m ("250k", "1.5m"). Anything else is returned unchanged so
+ * that validation can point at it.
+ */
+export function parseAmount(text: string): number | string | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '') return undefined;
+  const compact = trimmed.replace(/[,_\s]/g, '');
+  if (/^\d+$/.test(compact)) {
+    const value = Number(compact);
+    return Number.isSafeInteger(value) ? value : trimmed;
+  }
+  const suffixed = /^(\d+(?:\.\d+)?)([km])$/i.exec(compact);
+  if (suffixed) {
+    const value = Number(suffixed[1]) * (suffixed[2]!.toLowerCase() === 'k' ? 1_000 : 1_000_000);
+    const rounded = Math.round(value);
+    if (Math.abs(value - rounded) < 1e-6 && Number.isSafeInteger(rounded)) return rounded;
+  }
+  return trimmed;
+}
+
+function unique<T>(values: T[]): T[] {
+  return [...new Set(values)];
+}
+
+function splitList(text: string, separator: RegExp): string[] {
+  return text
+    .split(separator)
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+}
+
+function inOrder(selected: string[], order: readonly string[]): string[] {
+  return order.filter((value) => selected.includes(value));
+}
+
+/** Build a profile object from the form. Optional members left blank are omitted. */
+export function formToProfile(state: FormState): Record<string, unknown> {
+  const profile: Record<string, unknown> = {};
+  if (state.includeSchema) profile.$schema = SCHEMA_URL;
+  profile.fundspec = SUPPORTED_VERSION;
+
+  const name = state.name.trim();
+  if (name) profile.name = name;
+  const website = state.website.trim();
+  if (website) profile.website = website;
+  if (state.investorType) profile.investor_type = state.investorType;
+  if (state.status) profile.status = state.status;
+
+  if (state.stagesMode === 'any') profile.stages = 'any';
+  else if (state.stagesMode === 'list') profile.stages = inOrder(state.stages, STAGES);
+
+  if (state.sectorsMode === 'any') profile.sectors = 'any';
+  else if (state.sectorsMode === 'list') {
+    const other = splitList(state.sectorsOther, /[,\n]+/).map(slugify).filter(Boolean);
+    profile.sectors = unique([...inOrder(state.sectors, RECOMMENDED_SECTORS), ...other]);
+  }
+
+  if (state.geographyMode === 'any') profile.geography = 'any';
+  else if (state.geographyMode === 'list') {
+    const countries = splitList(state.countries, /[\s,;]+/).map((code) => code.toUpperCase());
+    profile.geography = unique([...inOrder(state.regions, REGION_CODES), ...countries]);
+  }
+
+  const min = parseAmount(state.checkMin);
+  const max = parseAmount(state.checkMax);
+  if (min !== undefined || max !== undefined) {
+    const check: Record<string, unknown> = { currency: state.checkCurrency.trim().toUpperCase() };
+    if (min !== undefined) check.min = min;
+    if (max !== undefined) check.max = max;
+    profile.check = check;
+  }
+
+  const thesis = state.thesis.trim();
+  if (thesis) profile.thesis = thesis;
+
+  if (state.exclusionsMode === 'none') profile.exclusions = [];
+  else if (state.exclusionsMode === 'list') profile.exclusions = unique(splitList(state.exclusions, /\n+/));
+
+  if (state.inboundPolicy) {
+    const inbound: Record<string, unknown> = { policy: state.inboundPolicy };
+    const applyUrl = state.applyUrl.trim();
+    if (applyUrl) inbound.apply_url = applyUrl;
+    const notes = state.inboundNotes.trim();
+    if (notes) inbound.notes = notes;
+    profile.inbound = inbound;
+  }
+
+  const reviewed = state.lastReviewed.trim();
+  if (reviewed) profile.last_reviewed = reviewed;
+
+  if (state.extensions && Object.keys(state.extensions).length > 0) profile.extensions = state.extensions;
+
+  return profile;
+}
+
+const KNOWN_MEMBERS = new Set([
+  '$schema',
+  'fundspec',
+  'name',
+  'website',
+  'investor_type',
+  'status',
+  'stages',
+  'sectors',
+  'geography',
+  'check',
+  'thesis',
+  'exclusions',
+  'inbound',
+  'last_reviewed',
+  'extensions',
+]);
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function oneOf(value: unknown, allowed: readonly string[]): string {
+  return typeof value === 'string' && allowed.includes(value) ? value : '';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function criterionMode(value: unknown): CriterionMode {
+  if (value === 'any') return 'any';
+  return Array.isArray(value) ? 'list' : 'unstated';
+}
+
+export interface ImportResult {
+  state: FormState;
+  /** Members of the imported document that the form could not represent. */
+  ignored: string[];
+}
+
+/**
+ * Fill the form from an existing profile. Tolerates invalid documents: values
+ * the form cannot represent are dropped and reported in `ignored`.
+ */
+export function profileToForm(profile: unknown, today: string): ImportResult {
+  const state = emptyState(today);
+  const ignored: string[] = [];
+  if (!isRecord(profile)) return { state, ignored: ['(the whole document: it is not a JSON object)'] };
+
+  for (const key of Object.keys(profile)) if (!KNOWN_MEMBERS.has(key)) ignored.push(key);
+
+  state.includeSchema = '$schema' in profile;
+  state.name = text(profile.name);
+  state.website = text(profile.website);
+  state.investorType = oneOf(profile.investor_type, INVESTOR_TYPES);
+  if ('investor_type' in profile && !state.investorType) ignored.push('investor_type');
+  state.status = oneOf(profile.status, STATUSES);
+  if ('status' in profile && !state.status) ignored.push('status');
+
+  state.stagesMode = criterionMode(profile.stages);
+  const stages = strings(profile.stages);
+  state.stages = inOrder(stages, STAGES);
+  if (stages.length !== state.stages.length || ('stages' in profile && state.stagesMode === 'unstated')) ignored.push('stages (some values)');
+
+  state.sectorsMode = criterionMode(profile.sectors);
+  const sectors = strings(profile.sectors);
+  state.sectors = inOrder(sectors, RECOMMENDED_SECTORS);
+  state.sectorsOther = sectors.filter((slug) => !(RECOMMENDED_SECTORS as readonly string[]).includes(slug)).join(', ');
+  if ('sectors' in profile && state.sectorsMode === 'unstated') ignored.push('sectors');
+
+  state.geographyMode = criterionMode(profile.geography);
+  const geography = strings(profile.geography);
+  state.regions = inOrder(geography, REGION_CODES);
+  state.countries = geography.filter((code) => !(REGION_CODES as readonly string[]).includes(code)).join(', ');
+  if ('geography' in profile && state.geographyMode === 'unstated') ignored.push('geography');
+
+  if (isRecord(profile.check)) {
+    state.checkCurrency = text(profile.check.currency) || state.checkCurrency;
+    state.checkMin = text(profile.check.min);
+    state.checkMax = text(profile.check.max);
+  } else if ('check' in profile) ignored.push('check');
+
+  state.thesis = text(profile.thesis);
+
+  if (Array.isArray(profile.exclusions)) {
+    const exclusions = strings(profile.exclusions);
+    state.exclusionsMode = exclusions.length === 0 ? 'none' : 'list';
+    state.exclusions = exclusions.join('\n');
+  } else if ('exclusions' in profile) ignored.push('exclusions');
+
+  if (isRecord(profile.inbound)) {
+    state.inboundPolicy = oneOf(profile.inbound.policy, INBOUND_POLICIES);
+    state.applyUrl = text(profile.inbound.apply_url);
+    state.inboundNotes = text(profile.inbound.notes);
+    if (!state.inboundPolicy) ignored.push('inbound (no recognised policy)');
+  } else if ('inbound' in profile) ignored.push('inbound');
+
+  state.lastReviewed = 'last_reviewed' in profile ? text(profile.last_reviewed) : today;
+  state.extensions = isRecord(profile.extensions) ? profile.extensions : null;
+
+  return { state, ignored };
+}
+
+/** Which form field a validation issue belongs to, by JSON Pointer. */
+export function fieldForPointer(pointer: string): string | undefined {
+  const table: [RegExp, string][] = [
+    [/^\/name$/, 'name'],
+    [/^\/website$/, 'website'],
+    [/^\/investor_type$/, 'investorType'],
+    [/^\/status$/, 'status'],
+    [/^\/stages(\/|$)/, 'stages'],
+    [/^\/sectors(\/|$)/, 'sectors'],
+    [/^\/geography(\/|$)/, 'geography'],
+    [/^\/check\/currency$/, 'checkCurrency'],
+    [/^\/check\/max$/, 'checkMax'],
+    [/^\/check(\/min)?$/, 'checkMin'],
+    [/^\/thesis$/, 'thesis'],
+    [/^\/exclusions(\/|$)/, 'exclusions'],
+    [/^\/inbound\/apply_url$/, 'applyUrl'],
+    [/^\/inbound\/notes$/, 'inboundNotes'],
+    [/^\/inbound(\/policy)?$/, 'inboundPolicy'],
+    [/^\/last_reviewed$/, 'lastReviewed'],
+  ];
+  return table.find(([pattern]) => pattern.test(pointer))?.[1];
+}
+
+/** The host a profile with this website would be published on, if it can be read. */
+export function publishHost(website: string): string | undefined {
+  try {
+    const url = new URL(website.trim());
+    return url.protocol === 'https:' && url.hostname ? url.host : undefined;
+  } catch {
+    return undefined;
+  }
+}

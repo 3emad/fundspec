@@ -1,0 +1,51 @@
+---
+import { compiledContent, getHeadings } from '../../../../../spec/v0.1/fundspec.md';
+import Base from '../../../layouts/Base.astro';
+import { ISSUES_URL, REPO_URL } from '../../../lib/site.ts';
+import { buildToc, decorateSpec } from '../../../lib/spec.ts';
+
+const html = decorateSpec(await compiledContent());
+const toc = buildToc(getHeadings());
+---
+
+<Base
+  title="FundSpec v0.1 specification"
+  description="The FundSpec v0.1 specification, a draft for public comment: the profile document, discovery at /.well-known/fund.json, vocabularies, semantic rules, versioning, extensions and how to process a profile."
+>
+  <div class="wrap spec-layout">
+    <nav class="toc" aria-label="Sections of the specification">
+      <details open>
+        <summary>Contents</summary>
+        <ol>
+          {toc.map((entry) => (
+            <li>
+              <a href={`#${entry.slug}`}>{entry.text}</a>
+              {entry.children.length > 0 && (
+                <ol>
+                  {entry.children.map((child) => <li><a href={`#${child.slug}`}>{child.text}</a></li>)}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </nav>
+    <div>
+      <div class="spec-tools">
+        <a class="button quiet" href="/spec/v0.1/fundspec.md">Markdown source</a>
+        <a class="button quiet" href="/schema/v0.1.json">JSON Schema</a>
+        <a class="button quiet" href={`${REPO_URL}/blob/main/spec/v0.1/fundspec.md`}>View on GitHub</a>
+        <a class="button quiet" href={ISSUES_URL}>Comment</a>
+      </div>
+      <article class="prose spec" set:html={html} />
+    </div>
+  </div>
+  <script>
+    // On narrow screens the contents list starts closed so the text comes first.
+    const details = document.querySelector<HTMLDetailsElement>('.toc details');
+    if (details && window.matchMedia('(max-width: 56rem)').matches) details.open = false;
+    details?.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a') && window.matchMedia('(max-width: 56rem)').matches) details.open = false;
+    });
+  </script>
+</Base>

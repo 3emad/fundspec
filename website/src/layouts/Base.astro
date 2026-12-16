@@ -1,0 +1,111 @@
+---
+import '@fontsource-variable/source-serif-4';
+import '@fontsource-variable/source-serif-4/wght-italic.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import '../styles/global.css';
+import { CHANGELOG_URL, CONTRIBUTING_URL, ISSUES_URL, NAV, REPO_URL, SITE_URL, STATUS_LABEL, VERSION, VERSION_LABEL } from '../lib/site.ts';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Set on the 404 page, which has no canonical URL and should not be indexed. */
+  noindex?: boolean;
+}
+
+const { title, description, noindex = false } = Astro.props;
+const path = Astro.url.pathname;
+const canonical = new URL(path, SITE_URL).href;
+const fullTitle = path === '/' ? title : `${title} · FundSpec`;
+const isCurrent = (href: string) => path === href || path.startsWith(href);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#f7f3ea" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FundSpec" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <link rel="alternate" type="text/markdown" href="/spec/v0.1/fundspec.md" title="FundSpec v0.1 specification (Markdown)" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="wordmark" href="/" aria-label={`FundSpec, version ${VERSION}, home`}>
+          <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <rect width="32" height="32" rx="3" fill="#1d6b47"></rect>
+            <path d="M8 10h16M8 16h11M8 22h16" stroke="#f7f3ea" stroke-width="3" stroke-linecap="square"></path>
+          </svg>
+          <span>FundSpec</span>
+          <span class="version">v{VERSION}</span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <ul>
+            {NAV.map((item) => (
+              <li>
+                <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>{item.label}</a>
+              </li>
+            ))}
+            <li><a href={REPO_URL}>GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <div class="draft-bar">
+      <div class="wrap">
+        <span><strong>{VERSION_LABEL}</strong> • {STATUS_LABEL}</span>
+        <span>A proposed convention. <a href={ISSUES_URL}>Comment on GitHub</a></span>
+      </div>
+    </div>
+
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div>
+          <p>
+            <strong>{VERSION_LABEL}</strong> is a draft for public comment. It is a proposed convention, not a registered
+            standard. The well-known path it uses is not registered with IANA.
+          </p>
+          <p>
+            Every investor shown on this site is fictional and lives on a reserved <code>.example</code> domain. FundSpec
+            keeps no registry and verifies no claims.
+          </p>
+        </div>
+        <ul>
+          <li><a href="/spec/v0.1/">Specification</a></li>
+          <li><a href="/schema/v0.1.json">JSON Schema</a></li>
+          <li><a href="/examples/">Examples</a></li>
+          <li><a href="/llms.txt">llms.txt</a></li>
+        </ul>
+        <ul>
+          <li><a href={ISSUES_URL}>Issues</a></li>
+          <li><a href={CONTRIBUTING_URL}>Contributing</a></li>
+          <li><a href={CHANGELOG_URL}>Changelog</a></li>
+          <li><a href={REPO_URL}>Source</a></li>
+        </ul>
+      </div>
+    </footer>
+    <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
+    <script>
+      import '../scripts/copy.ts';
+    </script>
+  </body>
+</html>

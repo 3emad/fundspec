@@ -1,0 +1,60 @@
+---
+import Base from '../../layouts/Base.astro';
+import { CHANGELOG_URL, ISSUES_URL, PROCESS_URL, STATUS_LABEL } from '../../lib/site.ts';
+---
+
+<Base
+  title="Specification"
+  description="Versions of the FundSpec specification. The current version is v0.1, a draft for public comment."
+>
+  <div class="wrap page-head">
+    <p class="eyebrow">Specification</p>
+    <h1>The FundSpec specification</h1>
+    <p>
+      FundSpec defines one JSON document, the investor profile, and one place to publish it:
+      <code>/.well-known/fund.json</code> on the investor's own domain. Each version of the specification has a permanent
+      address and its own JSON Schema.
+    </p>
+  </div>
+  <div class="wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Text</th><th scope="col">Schema</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" style="text-transform:none;font-size:1rem;color:inherit;border-bottom-color:var(--rule)"><a href="/spec/v0.1/">v0.1</a></th>
+            <td>{STATUS_LABEL}. Current.</td>
+            <td><a href="/spec/v0.1/">HTML</a>, <a href="/spec/v0.1/fundspec.md">Markdown</a></td>
+            <td><a href="/schema/v0.1.json">/schema/v0.1.json</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose">
+      <h2>Read v0.1</h2>
+      <p>
+        <a class="button primary" href="/spec/v0.1/">FundSpec v0.1</a>
+      </p>
+      <p>Useful places to start:</p>
+      <ul>
+        <li><a href="/spec/v0.1/#the-profile-document">The profile document</a>: every member, required and optional</li>
+        <li><a href="/spec/v0.1/#discovery">Discovery</a>: where the file lives and how it is served</li>
+        <li><a href="/spec/v0.1/#criteria-semantics">Criteria semantics</a>: not stated, unrestricted and listed</li>
+        <li><a href="/spec/v0.1/#semantic-rules">Semantic rules</a>: what the JSON Schema cannot check</li>
+        <li><a href="/spec/v0.1/#processing-a-profile">Processing a profile</a>: stale data, unsupported versions, currencies</li>
+        <li><a href="/spec/v0.1/#security-and-trust">Security and trust</a>: profiles are untrusted data</li>
+      </ul>
+      <h2>Status</h2>
+      <p>
+        Version 0.1 is a draft and a proposed convention. It may change in incompatible ways before 1.0. A profile declares
+        the version it follows, and software must refuse a version it does not support instead of guessing.
+      </p>
+      <p>
+        Changes are proposed in the <a href={ISSUES_URL}>issue tracker</a> and follow the
+        <a href={PROCESS_URL}>change process</a>. Published changes are recorded in the <a href={CHANGELOG_URL}>changelog</a>.
+      </p>
+    </div>
+  </div>
+</Base>

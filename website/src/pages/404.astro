@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { NAV, ISSUES_URL } from '../lib/site.ts';
+---
+
+<Base title="Page not found" description="This page does not exist on fundspec.org." noindex>
+  <div class="wrap page-head prose">
+    <p class="eyebrow">404</p>
+    <h1>Page not found</h1>
+    <p>There is nothing at this address. It may have moved, or the link may be wrong.</p>
+    <p>These pages do exist:</p>
+    <ul>
+      <li><a href="/">Home</a></li>
+      {NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      <li><a href="/schema/v0.1.json">JSON Schema for v0.1</a></li>
+    </ul>
+    <p>If a link on this site brought you here, please <a href={ISSUES_URL}>report it</a>.</p>
+  </div>
+</Base>

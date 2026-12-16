@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fundspec.org/schema/v0.1.json",
+  "title": "FundSpec investor profile, version 0.1",
+  "description": "A machine-readable investor profile published at https://<investor-domain>/.well-known/fund.json. Draft for public comment. Some rules in the specification (for example check.min <= check.max) cannot be expressed here and are checked separately; see https://fundspec.org/spec/v0.1/#semantic-rules.",
+  "type": "object",
+  "required": ["fundspec", "name", "website", "investor_type", "status", "last_reviewed"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Optional reference to this schema, for editor tooling.",
+      "const": "https://fundspec.org/schema/v0.1.json"
+    },
+    "fundspec": {
+      "description": "The FundSpec version this profile conforms to. A string, not a number.",
+      "const": "0.1"
+    },
+    "name": {
+      "description": "The name the investor is known by.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "website": {
+      "description": "The investor's canonical HTTPS website. Its host should be the host the profile is published on.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://",
+      "maxLength": 2048
+    },
+    "investor_type": {
+      "description": "The kind of investor.",
+      "enum": ["vc", "angel", "cvc", "family-office", "accelerator", "syndicate", "other"]
+    },
+    "status": {
+      "description": "Whether the investor is making new investments: active (yes), paused (temporarily not), closed (no longer).",
+      "enum": ["active", "paused", "closed"]
+    },
+    "stages": {
+      "description": "Company stages the investor makes initial investments at. Either the string \"any\" or a non-empty list. Omit if not stated.",
+      "if": { "type": "string" },
+      "then": { "const": "any" },
+      "else": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "enum": ["pre-seed", "seed", "series-a", "series-b", "series-c", "growth"]
+        }
+      }
+    },
+    "sectors": {
+      "description": "Sectors the investor focuses on, as lowercase slugs. Either the string \"any\" or a non-empty list. Omit if not stated.",
+      "if": { "type": "string" },
+      "then": { "const": "any" },
+      "else": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 50,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 50
+        }
+      }
+    },
+    "geography": {
+      "description": "Where the companies the investor backs are headquartered: ISO 3166-1 alpha-2 country codes and the UN M49 region codes listed in the specification. Either the string \"any\" or a non-empty list. Omit if not stated.",
+      "if": { "type": "string" },
+      "then": { "const": "any" },
+      "else": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 300,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "pattern": "^([A-Z]{2}|002|009|019|021|142|150|419)$"
+        }
+      }
+    },
+    "check": {
+      "description": "The size of a single initial investment by this investor, in whole units of the currency. Not the size of the round. Bounds are inclusive. State min, max or both.",
+      "type": "object",
+      "required": ["currency"],
+      "minProperties": 2,
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "description": "ISO 4217 alphabetic currency code.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "min": {
+          "description": "Smallest initial check, inclusive, in whole currency units.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "max": {
+          "description": "Largest initial check, inclusive, in whole currency units.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "thesis": {
+      "description": "A plain-text statement of what the investor looks for.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "exclusions": {
+      "description": "Plain-text descriptions of what the investor does not invest in. An empty list states that there are no exclusions. Omit if not stated.",
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "inbound": {
+      "description": "How the investor wants to be approached.",
+      "type": "object",
+      "required": ["policy"],
+      "additionalProperties": false,
+      "properties": {
+        "policy": {
+          "description": "open: unsolicited approaches are welcome. warm-intro: approach through an introduction. closed: not accepting inbound approaches.",
+          "enum": ["open", "warm-intro", "closed"]
+        },
+        "apply_url": {
+          "description": "HTTPS URL of the page or form where founders should apply or get in touch.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "notes": {
+          "description": "Plain-text guidance on how to approach the investor.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "last_reviewed": {
+      "description": "The date the investor last confirmed this profile is accurate, as an ISO 8601 calendar date (YYYY-MM-DD).",
+      "type": "string",
+      "format": "date"
+    },
+    "extensions": {
+      "description": "Data outside this specification. Each key is a domain name controlled by whoever defined the extension; each value is an object.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]*[a-z0-9]$"
+      },
+      "additionalProperties": { "type": "object" }
+    }
+  }
+}

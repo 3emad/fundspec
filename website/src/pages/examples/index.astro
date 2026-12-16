@@ -1,0 +1,106 @@
+---
+import CodeBlock from '../../components/CodeBlock.astro';
+import Base from '../../layouts/Base.astro';
+import { CONTRIBUTING_URL, ISSUES_URL, NEW_ISSUE_URL, SITE_URL } from '../../lib/site.ts';
+import { EXAMPLES, EXAMPLE_INFO, INVALID_INFO } from '../../lib/sources.ts';
+---
+
+<Base
+  title="Example profiles"
+  description="Fictional FundSpec v0.1 profiles for a venture firm, an angel investor, a multi-stage firm and a closed fund, at stable URLs, plus deliberately broken files for testing validators."
+>
+  <div class="wrap page-head">
+    <p class="eyebrow">Examples</p>
+    <h1>Example profiles</h1>
+    <p>
+      Every investor here is fictional and uses a reserved <code>.example</code> domain. The files are the same ones the
+      specification embeds and the tests run against, served at stable addresses so you can fetch them.
+    </p>
+  </div>
+
+  <div class="wrap">
+    {EXAMPLE_INFO.map((example) => (
+      <section class="example" aria-labelledby={`ex-${example.slug}`}>
+        <div>
+          <h2 id={`ex-${example.slug}`} style="font-size:1.4rem">{example.title}</h2>
+          <p>{example.summary}</p>
+          <p class="url"><a href={`/examples/${example.slug}.json`}>{SITE_URL}/examples/{example.slug}.json</a></p>
+          <p class="small" style="margin-top:0.75rem">
+            <a href={`/validator/?example=${example.slug}`}>Open in the validator</a> ·
+            <a href={`/generator/?example=${example.slug}`}>Edit in the generator</a>
+          </p>
+        </div>
+        <CodeBlock
+          code={EXAMPLES[example.slug]!}
+          id={`code-${example.slug}`}
+          name={`examples/${example.slug}.json`}
+          href={`/examples/${example.slug}.json`}
+          saveAs={`${example.slug}.json`}
+          label={`the ${example.short.toLowerCase()} example`}
+        />
+      </section>
+    ))}
+  </div>
+
+  <div class="wrap prose">
+    <h2 id="several-funds">Several funds at one firm</h2>
+    <p>
+      FundSpec v0.1 describes one investor per domain, as a whole. A structured way to describe several funds in one
+      profile is <a href="/spec/v0.1/#deferred-to-later-versions">deliberately deferred</a> until there is experience
+      with real profiles. Until then a firm with more than one fund has two options:
+    </p>
+    <ul>
+      <li>
+        <strong>One profile for the firm.</strong> Publish the union of the funds' criteria and explain the split in
+        <code>thesis</code> and <code>inbound.notes</code>, as the <a href="#ex-multi-stage">multi-stage example</a> does.
+        It also carries the per-fund detail in an <a href="/spec/v0.1/#extensions-1">extension</a>, which other software is
+        free to ignore.
+      </li>
+      <li>
+        <strong>One profile per domain.</strong> If each fund has its own domain or subdomain, each can publish its own
+        <code>fund.json</code>.
+      </li>
+    </ul>
+    <p>
+      The union is wider than any single fund: a check that fits the firm's overall range may fit neither fund. If that
+      matters to you, say so in the <a href={ISSUES_URL}>issue tracker</a>. It is the main open question for the next
+      version.
+    </p>
+
+    <h2 id="broken">Broken examples</h2>
+    <p>
+      These files are wrong on purpose. Use them to see what the <a href="/validator/">validator</a> reports, or to test
+      your own.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">File</th><th scope="col">What is wrong</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+        </thead>
+        <tbody>
+          {INVALID_INFO.map((example) => (
+            <tr>
+              <td><a class="mono" href={`/examples/invalid/${example.slug}.json`}>{example.slug}.json</a></td>
+              <td>{example.problem}</td>
+              <td><a href={`/validator/?example=invalid/${example.slug}`} aria-label={`Open ${example.slug}.json in the validator`}>Validate</a></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="real-profiles">Real profiles</h2>
+    <p>
+      There is no list of investors who publish a profile, because FundSpec does not run a registry and this draft has
+      only just been published. If you publish a <code>fund.json</code> on your own domain and would like to tell us how
+      it went, <a href={NEW_ISSUE_URL}>open an issue</a>.
+    </p>
+
+    <h2 id="contribute">Contribute</h2>
+    <p>
+      Suggestions for new examples, and corrections to these, are welcome. Read the
+      <a href={CONTRIBUTING_URL}>contribution guide</a>, then <a href={ISSUES_URL}>open an issue</a> or a pull request.
+      Examples must be fictional and must use reserved example domains.
+    </p>
+  </div>
+</Base>

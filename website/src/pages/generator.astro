@@ -1,0 +1,358 @@
+---
+import {
+  INBOUND_POLICIES,
+  INBOUND_POLICY_LABELS,
+  INVESTOR_TYPES,
+  INVESTOR_TYPE_LABELS,
+  RECOMMENDED_SECTORS,
+  REGION_CODES,
+  REGION_NAMES,
+  SECTOR_LABELS,
+  STAGES,
+  STAGE_LABELS,
+  STATUSES,
+  STATUS_LABELS,
+} from '@fundspec/validator';
+import Base from '../layouts/Base.astro';
+import { EXAMPLES, EXAMPLE_INFO } from '../lib/sources.ts';
+
+const examples: Record<string, string> = {};
+for (const { slug } of EXAMPLE_INFO) examples[slug] = EXAMPLES[slug]!;
+const embedded = JSON.stringify(examples).replace(/</g, '\\u003c');
+
+const modes = (field: string, anyLabel: string) => [
+  { value: 'unstated', label: 'Not stated', hint: 'Leave it out. Agents will ask.' },
+  { value: 'any', label: anyLabel, hint: 'Written as "any".' },
+  { value: 'list', label: 'Listed below', hint: '' },
+].map((mode) => ({ ...mode, id: `g-${field}-${mode.value}` }));
+---
+
+<Base
+  title="Generator"
+  description="Create a FundSpec v0.1 fund.json with a form. Live JSON, field-level validation, import, copy and download, all in your browser, with steps for publishing it on your own domain."
+>
+  <div class="wrap page-head">
+    <p class="eyebrow">Generator</p>
+    <h1>Create your fund.json</h1>
+    <p>
+      Fill in what you want to state and leave the rest. The file is built in your browser as you type:
+      <strong>nothing is uploaded or saved</strong>. Fields marked <span class="required-mark">required</span> are the
+      only ones you need.
+    </p>
+  </div>
+
+  <div class="wrap tool">
+    <form id="gen-form" novalidate autocomplete="off" aria-label="Investor profile">
+      <section class="form-group" aria-labelledby="g-h-who">
+        <h2 id="g-h-who">Who you are</h2>
+        <div>
+          <label for="g-name">Name <span class="required-mark">(required)</span></label>
+          <input type="text" id="g-name" name="name" maxlength="200" aria-describedby="err-name" />
+          <p class="field-error" id="err-name"></p>
+        </div>
+        <div>
+          <label for="g-website">Website <span class="required-mark">(required)</span></label>
+          <input type="text" inputmode="url" id="g-website" name="website" placeholder="https://" spellcheck="false" autocapitalize="off" aria-describedby="hint-website err-website" />
+          <p class="hint" id="hint-website">Your main HTTPS address. The profile should be published on this same domain.</p>
+          <p class="field-error" id="err-website"></p>
+        </div>
+        <div class="row">
+          <div>
+            <label for="g-investorType">Investor type <span class="required-mark">(required)</span></label>
+            <select id="g-investorType" name="investorType" aria-describedby="err-investorType">
+              <option value="">Choose…</option>
+              {INVESTOR_TYPES.map((value) => <option value={value}>{INVESTOR_TYPE_LABELS[value]}</option>)}
+            </select>
+            <p class="field-error" id="err-investorType"></p>
+          </div>
+          <div>
+            <label for="g-status">Status <span class="required-mark">(required)</span></label>
+            <select id="g-status" name="status" aria-describedby="err-status">
+              {STATUSES.map((value) => <option value={value}>{STATUS_LABELS[value]}</option>)}
+            </select>
+            <p class="field-error" id="err-status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-group" aria-labelledby="g-h-criteria">
+        <h2 id="g-h-criteria">What you invest in</h2>
+        <p>
+          For each criterion, “not stated” and “no restriction” are different answers. If you do not want to say, leave it
+          not stated.
+        </p>
+
+        <fieldset aria-describedby="err-stages">
+          <legend>Stages</legend>
+          <div class="modes">
+            {modes('stages', 'Any stage').map((mode) => (
+              <label class="choice" for={mode.id}>
+                <input type="radio" id={mode.id} name="stagesMode" value={mode.value} checked={mode.value === 'unstated'} />
+                {mode.label}
+              </label>
+            ))}
+          </div>
+          <div class="choices" data-list-for="stagesMode">
+            {STAGES.map((value) => (
+              <label class="choice" for={`g-stage-${value}`}>
+                <input type="checkbox" id={`g-stage-${value}`} name="stages" value={value} />
+                {STAGE_LABELS[value]}
+              </label>
+            ))}
+          </div>
+          <p class="field-error" id="err-stages"></p>
+        </fieldset>
+
+        <fieldset aria-describedby="err-sectors">
+          <legend>Sectors</legend>
+          <div class="modes">
+            {modes('sectors', 'Any sector').map((mode) => (
+              <label class="choice" for={mode.id}>
+                <input type="radio" id={mode.id} name="sectorsMode" value={mode.value} checked={mode.value === 'unstated'} />
+                {mode.label}
+              </label>
+            ))}
+          </div>
+          <div data-list-for="sectorsMode">
+            <div class="choices">
+              {RECOMMENDED_SECTORS.map((value) => (
+                <label class="choice" for={`g-sector-${value}`}>
+                  <input type="checkbox" id={`g-sector-${value}`} name="sectors" value={value} />
+                  {SECTOR_LABELS[value]}
+                </label>
+              ))}
+            </div>
+            <div style="margin-top:0.9rem">
+              <label for="g-sectorsOther">Other sectors</label>
+              <input type="text" id="g-sectorsOther" name="sectorsOther" aria-describedby="hint-sectorsOther" />
+              <p class="hint" id="hint-sectorsOther">Separate with commas. They are written as lowercase slugs: “Supply chain” becomes <code>supply-chain</code>.</p>
+            </div>
+          </div>
+          <p class="field-error" id="err-sectors"></p>
+        </fieldset>
+
+        <fieldset aria-describedby="err-geography">
+          <legend>Geography</legend>
+          <p class="hint" style="margin-bottom:0.4rem">Where the companies you back are headquartered.</p>
+          <div class="modes">
+            {modes('geography', 'Anywhere').map((mode) => (
+              <label class="choice" for={mode.id}>
+                <input type="radio" id={mode.id} name="geographyMode" value={mode.value} checked={mode.value === 'unstated'} />
+                {mode.label}
+              </label>
+            ))}
+          </div>
+          <div data-list-for="geographyMode">
+            <div class="choices">
+              {REGION_CODES.map((value) => (
+                <label class="choice" for={`g-region-${value}`}>
+                  <input type="checkbox" id={`g-region-${value}`} name="regions" value={value} />
+                  {REGION_NAMES[value]} <code>{value}</code>
+                </label>
+              ))}
+            </div>
+            <div style="margin-top:0.9rem">
+              <label for="g-countries">Countries</label>
+              <input type="text" id="g-countries" name="countries" placeholder="US, CA, GB" spellcheck="false" autocapitalize="characters" aria-describedby="hint-countries err-geography" />
+              <p class="hint" id="hint-countries">Two-letter ISO 3166-1 codes, separated by commas. The United Kingdom is GB.</p>
+            </div>
+          </div>
+          <p class="field-error" id="err-geography"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Check size</legend>
+          <p class="hint" style="margin-bottom:0.6rem">
+            The size of one initial investment by you, not the size of the round. Both ends are included. Give a minimum,
+            a maximum or both, or leave both empty to not state it.
+          </p>
+          <div class="row">
+            <div>
+              <label for="g-checkCurrency">Currency</label>
+              <input type="text" id="g-checkCurrency" name="checkCurrency" value="USD" maxlength="3" list="g-currencies" spellcheck="false" autocapitalize="characters" aria-describedby="err-checkCurrency" />
+              <datalist id="g-currencies">
+                {['USD', 'EUR', 'GBP', 'CHF', 'CAD', 'AUD', 'SGD', 'JPY', 'INR', 'AED', 'SAR', 'BRL'].map((code) => <option value={code} />)}
+              </datalist>
+              <p class="field-error" id="err-checkCurrency"></p>
+            </div>
+            <div>
+              <label for="g-checkMin">Minimum</label>
+              <input type="text" inputmode="numeric" id="g-checkMin" name="checkMin" placeholder="250000" aria-describedby="hint-check err-checkMin" />
+              <p class="field-error" id="err-checkMin"></p>
+            </div>
+            <div>
+              <label for="g-checkMax">Maximum</label>
+              <input type="text" inputmode="numeric" id="g-checkMax" name="checkMax" placeholder="1500000" aria-describedby="hint-check err-checkMax" />
+              <p class="field-error" id="err-checkMax"></p>
+            </div>
+          </div>
+          <p class="hint" id="hint-check">Whole units of the currency. You can type 250k or 1.5m.</p>
+        </fieldset>
+      </section>
+
+      <section class="form-group" aria-labelledby="g-h-words">
+        <h2 id="g-h-words">In your words</h2>
+        <div>
+          <label for="g-thesis">Thesis</label>
+          <textarea id="g-thesis" name="thesis" rows="4" maxlength="2000" aria-describedby="hint-thesis err-thesis"></textarea>
+          <p class="hint" id="hint-thesis">Plain text, up to 2,000 characters. What you look for, as you would say it to a founder.</p>
+          <p class="field-error" id="err-thesis"></p>
+        </div>
+        <fieldset aria-describedby="err-exclusions">
+          <legend>Exclusions</legend>
+          <div class="modes">
+            {[
+              { value: 'unstated', label: 'Not stated' },
+              { value: 'none', label: 'No exclusions' },
+              { value: 'list', label: 'Listed below' },
+            ].map((mode) => (
+              <label class="choice" for={`g-exclusions-${mode.value}`}>
+                <input type="radio" id={`g-exclusions-${mode.value}`} name="exclusionsMode" value={mode.value} checked={mode.value === 'unstated'} />
+                {mode.label}
+              </label>
+            ))}
+          </div>
+          <div data-list-for="exclusionsMode" style="margin-top:0.5rem">
+            <label for="g-exclusions">What you do not invest in</label>
+            <textarea id="g-exclusions" name="exclusions" rows="3" aria-describedby="hint-exclusions err-exclusions"></textarea>
+            <p class="hint" id="hint-exclusions">One per line, in plain words, such as “Gambling”.</p>
+          </div>
+          <p class="field-error" id="err-exclusions"></p>
+        </fieldset>
+      </section>
+
+      <section class="form-group" aria-labelledby="g-h-inbound">
+        <h2 id="g-h-inbound">How to approach you</h2>
+        <div>
+          <label for="g-inboundPolicy">Inbound policy</label>
+          <select id="g-inboundPolicy" name="inboundPolicy" aria-describedby="err-inboundPolicy">
+            <option value="">Not stated</option>
+            {INBOUND_POLICIES.map((value) => <option value={value}>{INBOUND_POLICY_LABELS[value]}</option>)}
+          </select>
+          <p class="field-error" id="err-inboundPolicy"></p>
+        </div>
+        <div data-inbound-detail>
+          <div>
+            <label for="g-applyUrl">Application URL</label>
+            <input type="text" inputmode="url" id="g-applyUrl" name="applyUrl" placeholder="https://" spellcheck="false" autocapitalize="off" aria-describedby="hint-applyUrl err-applyUrl" />
+            <p class="hint" id="hint-applyUrl">The page or form where founders should apply or get in touch.</p>
+            <p class="field-error" id="err-applyUrl"></p>
+          </div>
+          <div style="margin-top:1.1rem">
+            <label for="g-inboundNotes">Notes</label>
+            <textarea id="g-inboundNotes" name="inboundNotes" rows="2" maxlength="500" aria-describedby="hint-inboundNotes err-inboundNotes"></textarea>
+            <p class="hint" id="hint-inboundNotes">Up to 500 characters on how you like to be approached.</p>
+            <p class="field-error" id="err-inboundNotes"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-group" aria-labelledby="g-h-review">
+        <h2 id="g-h-review">Review</h2>
+        <div class="row">
+          <div>
+            <label for="g-lastReviewed">Last reviewed <span class="required-mark">(required)</span></label>
+            <input type="date" id="g-lastReviewed" name="lastReviewed" aria-describedby="hint-lastReviewed err-lastReviewed" />
+            <p class="hint" id="hint-lastReviewed">The date you last confirmed all of this is accurate. Update it whenever you check the file.</p>
+            <p class="field-error" id="err-lastReviewed"></p>
+          </div>
+        </div>
+        <label class="choice" for="g-includeSchema">
+          <input type="checkbox" id="g-includeSchema" name="includeSchema" checked />
+          Include a <code>$schema</code> reference, so editors can check the file
+        </label>
+      </section>
+
+      <section class="form-group" aria-labelledby="g-h-import">
+        <h2 id="g-h-import">Start from an existing file</h2>
+        <p>Importing replaces what is in the form. The file is read in your browser and is not uploaded.</p>
+        <div>
+          <label for="gen-import-text">Paste a fund.json</label>
+          <textarea id="gen-import-text" rows="4" spellcheck="false" aria-describedby="gen-import-status"></textarea>
+        </div>
+        <div class="actions">
+          <button type="button" class="button" id="gen-import">Import pasted JSON</button>
+          <button type="button" class="button" id="gen-choose">Choose a file…</button>
+          <input type="file" id="gen-file" hidden tabindex="-1" aria-hidden="true" accept=".json,application/json,text/plain" />
+        </div>
+        <div class="example-buttons" role="group" aria-label="Start from a fictional example">
+          {EXAMPLE_INFO.map((example) => (
+            <button type="button" class="button quiet" data-example={example.slug}>Example: {example.short}</button>
+          ))}
+        </div>
+        <p id="gen-import-status" class="hint" role="status" aria-live="polite"></p>
+      </section>
+    </form>
+
+    <div class="tool-output">
+      <h2 class="visually-hidden">Your fund.json</h2>
+      <div id="gen-status" class="status" role="status" aria-live="polite"><strong>Loading…</strong></div>
+      <div class="code">
+        <div class="code-head">
+          <span class="name">fund.json</span>
+          <span class="tools">
+            <button type="button" class="button quiet" data-copy="gen-output" aria-label="Copy fund.json">Copy</button>
+            <button type="button" class="button quiet" id="gen-download">Download</button>
+            <button type="button" class="button quiet" id="gen-reset">Reset</button>
+          </span>
+        </div>
+        <pre tabindex="0" aria-label="Generated fund.json"><code id="gen-output"></code></pre>
+      </div>
+      <div id="gen-issues"></div>
+      <noscript><p class="status warn"><strong>JavaScript is off</strong>The generator runs in your browser and needs JavaScript. You can copy an <a href="/examples/">example</a> and edit it by hand.</p></noscript>
+    </div>
+  </div>
+
+  <div class="wrap prose">
+    <h2 id="publish">Publish it on your own domain</h2>
+    <ol>
+      <li>
+        <strong>Download the file.</strong> Keep the name <code>fund.json</code>.
+      </li>
+      <li>
+        <strong>Put it at the well-known path.</strong> It must be reachable, over HTTPS and without a login, at exactly:
+        <pre tabindex="0"><code>https://<span data-host>your-domain</span>/.well-known/fund.json</code></pre>
+        On most static sites that means creating a folder named <code>.well-known</code> in the folder your site is
+        served from (often <code>public</code> or <code>static</code>) and placing <code>fund.json</code> inside it. Some
+        hosts skip folders that start with a dot unless told otherwise; if you get a 404, check your host's settings for
+        dot-folders or ask whoever runs your website.
+      </li>
+      <li>
+        <strong>Check what your server sends.</strong> Run this in a terminal:
+        <div class="code" style="margin-top:0.6rem">
+          <div class="code-head">
+            <span class="name">terminal</span>
+            <span class="tools"><button type="button" class="button quiet" data-copy="gen-curl" aria-label="Copy the curl command">Copy</button></span>
+          </div>
+          <pre tabindex="0"><code id="gen-curl">curl -sS -o /dev/null -w '%&#123;http_code&#125; %&#123;content_type&#125; %&#123;size_download&#125; bytes\n' https://<span data-host>your-domain</span>/.well-known/fund.json</code></pre>
+        </div>
+        You should see <code>200</code>, a content type of <code>application/json</code> and a size under 65,536 bytes,
+        for example <code>200 application/json 612 bytes</code>. A <code>301</code> or <code>302</code> means the address
+        redirects; a <code>404</code> means the file is not where it should be.
+      </li>
+      <li>
+        <strong>Check the contents.</strong> Fetch the file and paste the output into the <a href="/validator/">validator</a>:
+        <pre tabindex="0"><code>curl -fsS https://<span data-host>your-domain</span>/.well-known/fund.json</code></pre>
+      </li>
+      <li>
+        <strong>Keep it current.</strong> When your criteria change, or once a year if they do not, update the file and
+        its <code>last_reviewed</code> date. Software is told to distrust profiles reviewed more than a year ago. If you
+        stop investing, set the status to closed instead of deleting the file.
+      </li>
+    </ol>
+    <p>
+      Optional but useful: send the header <code>Access-Control-Allow-Origin: *</code> with the file so browser-based
+      tools can read it. The <a href="/spec/v0.1/#discovery">discovery section</a> of the specification has the details
+      on redirects, caching and size.
+    </p>
+    <p class="muted">
+      Publishing a profile does not register you anywhere. FundSpec is a proposed convention and no product is known to
+      read these files by default yet.
+    </p>
+  </div>
+
+  <script type="application/json" id="gen-examples" set:html={embedded} />
+  <script>
+    import '../scripts/generator.ts';
+  </script>
+</Base>

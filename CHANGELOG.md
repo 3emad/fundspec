@@ -1,0 +1,49 @@
+# Changelog
+
+Changes to the FundSpec specification, schema, validator and website. The
+specification's own version is the string in a profile's `fundspec` member; the
+repository does not publish releases yet.
+
+## Unreleased
+
+### Specification
+
+- First draft: **FundSpec v0.1, draft for public comment**
+  (`spec/v0.1/fundspec.md`).
+- Profile document with six required members (`fundspec`, `name`, `website`,
+  `investor_type`, `status`, `last_reviewed`) and nine optional ones
+  (`$schema`, `stages`, `sectors`, `geography`, `check`, `thesis`,
+  `exclusions`, `inbound`, `extensions`).
+- Criteria distinguish *not stated* (member absent), *unrestricted* (`"any"`)
+  and *listed* (a non-empty list). Empty lists are invalid.
+- `check` is the size of one initial investment in whole ISO 4217 currency
+  units, with inclusive bounds. It is not the size of a round.
+- Discovery at `https://<investor-domain>/.well-known/fund.json`, with rules
+  for media type, redirects, a 65,536-byte limit, caching and cross-origin
+  access. The path is not registered with IANA.
+- Semantic rules S1 to S4, which JSON Schema cannot express.
+- Processing rules for unsupported versions, unknown members, stale profiles,
+  conflicting data and currency differences.
+- Several funds at one firm are explicitly deferred.
+
+### Schema
+
+- JSON Schema 2020-12 for v0.1 at `spec/v0.1/schema.json`, published at
+  `https://fundspec.org/schema/v0.1.json`.
+
+### Tooling
+
+- Reference validator (`validator/`): parse, version, schema (Ajv 2020 with
+  formats) and semantic stages, with a JSON Pointer, a readable path and a
+  suggested fix for every problem.
+- Reference matcher: compares a founder's round with one profile and reports
+  match, conflict or confirm per criterion, with the published fields each
+  finding rests on. It produces no score.
+- Fictional examples (`examples/`) and deliberately broken ones
+  (`examples/invalid/`).
+
+### Website
+
+- fundspec.org as a static Astro site: home page with a matching demo,
+  rendered specification, examples, generator and validator. Replaces the
+  placeholder `website/public/index.html`.

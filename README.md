@@ -1,4 +1,4 @@
-<img src="website/public/logo.png" alt="FundSpec logo: a pixel-art tree made of gold coins" width="96" height="96">
+<img src="website/public/logo.png" alt="FundSpec logo: a pixel-art tree with one sparkling gold coin" width="96" height="96">
 
 # FundSpec
 

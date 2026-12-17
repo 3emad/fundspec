@@ -102,6 +102,17 @@ export const INBOUND_POLICY_LABELS: Record<InboundPolicy, string> = {
   closed: 'Closed: not accepting inbound approaches',
 };
 
+export const PORTFOLIO_STATUSES = ['active', 'past'] as const;
+export type PortfolioStatus = (typeof PORTFOLIO_STATUSES)[number];
+
+export const PORTFOLIO_STATUS_LABELS: Record<PortfolioStatus, string> = {
+  active: 'Active: stake held today',
+  past: 'Past: stake no longer held',
+};
+
+/** The most entries a profile may list in `portfolio`. */
+export const MAX_PORTFOLIO_ENTRIES = 200;
+
 /**
  * Recommended sector slugs. Profiles may use other slugs; consumers cannot
  * assume they know what an unlisted slug means.
@@ -217,6 +228,23 @@ export interface Inbound {
   notes?: string;
 }
 
+/** One company the investor says it has invested in. A claim, not a criterion. */
+export interface PortfolioEntry {
+  name: string;
+  website?: string;
+  status: PortfolioStatus;
+  sectors?: string[];
+  /** The company's stage when the investor first invested. */
+  stage?: Stage;
+  /** ISO 3166-1 alpha-2 code of the country the company is headquartered in. */
+  country?: string;
+  /** The calendar year of the investor's first investment. */
+  year?: number;
+}
+
+/** The order members of a portfolio entry are written in by FundSpec tools. Not normative. */
+export const PORTFOLIO_KEY_ORDER = ['name', 'website', 'status', 'sectors', 'stage', 'country', 'year'] as const;
+
 /** A profile that has passed validation against FundSpec v0.1. */
 export interface Profile {
   $schema?: string;
@@ -236,6 +264,7 @@ export interface Profile {
   thesis?: string;
   exclusions?: string[];
   inbound?: Inbound;
+  portfolio?: PortfolioEntry[];
   last_reviewed: string;
   extensions?: Record<string, Record<string, unknown>>;
 }
@@ -259,6 +288,7 @@ export const CANONICAL_KEY_ORDER = [
   'thesis',
   'exclusions',
   'inbound',
+  'portfolio',
   'last_reviewed',
   'extensions',
 ] as const;

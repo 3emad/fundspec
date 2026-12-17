@@ -164,6 +164,7 @@ function generator(): string {
 | \`thesis\` | Plain text, up to 2,000 characters. |
 | \`exclusions\` | A list of plain-text exclusions. An empty list states there are none. |
 | \`inbound\` | \`{ "policy", "apply_url", "notes" }\`. \`policy\` is one of ${code(INBOUND_POLICIES)}. \`apply_url\` is HTTPS. |
+| \`portfolio\` | A non-empty list of companies the investor says it has backed. Each entry has \`name\` and \`status\` (\`active\`: a stake is held today; \`past\`: it no longer is), and may have \`website\`, \`sectors\`, \`stage\`, \`country\` and \`year\`. A record, not a criterion, and it may be a selection. |
 | \`extensions\` | Data outside the specification, keyed by a domain the author controls. |
 
 Leaving an optional member out means "not stated". That is different from \`"any"\`, which states there is no restriction. Empty lists are invalid for \`stages\`, \`sectors\`, \`geography\`, \`business_models\` and \`deal_types\`.
@@ -202,10 +203,11 @@ function validator(): string {
 4. **Semantic rules**, which the schema cannot express:
    - S1: in \`check\`, \`revenue\` and \`ebitda\`, if both are present, \`min\` must not be greater than \`max\`.
    - S2: \`last_reviewed\` must not be later than the current date (one day of tolerance for time zones).
-   - S3: \`website\` must not contain user information, a query or a fragment; \`inbound.apply_url\` must not contain user information.
+   - S3: \`website\` must not contain user information, a query or a fragment; \`inbound.apply_url\` and the \`website\` of a \`portfolio\` entry must not contain user information.
    - S4: the profile must not exceed 65,536 bytes as served.
+   - S5: the \`year\` of a \`portfolio\` entry must not be later than the current year (one day of tolerance for time zones).
 
-A validator should also warn, without rejecting, when \`last_reviewed\` is more than 365 days old, when a country or currency code is not assigned, when \`inbound.policy\` is \`closed\` but an \`apply_url\` is present, and when \`inbound.policy\` is \`open\` while \`status\` is \`paused\` or \`closed\`.
+A validator should also warn, without rejecting, when \`last_reviewed\` is more than 365 days old, when a country or currency code is not assigned, when two \`portfolio\` entries have the same name, when \`inbound.policy\` is \`closed\` but an \`apply_url\` is present, and when \`inbound.policy\` is \`open\` while \`status\` is \`paused\` or \`closed\`.
 
 ## What is not checked
 

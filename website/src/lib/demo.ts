@@ -73,6 +73,15 @@ export function renderReport(profile: Profile, input: DemoInput): string {
     ? ` <a href="${escapeHtml(report.approach.url)}" rel="nofollow noopener">${escapeHtml(report.approach.url)}</a> <span class="muted">(fictional)</span>`
     : '';
 
+  const portfolio = report.portfolio
+    ? `<div class="approach">
+  <h4>Portfolio</h4>
+  <p>${escapeHtml(report.portfolio.summary)}</p>
+  ${evidenceHtml(report.portfolio.evidence)}
+</div>
+`
+    : '';
+
   return `<div class="report-summary">
   <span class="who">${escapeHtml(profile.name)}</span>
   <span>${counts.match} match</span>
@@ -87,6 +96,6 @@ ${findings}
   <p>${escapeHtml(report.approach.summary)}${link}</p>
   ${evidenceHtml(report.approach.evidence)}
 </div>
-<p class="report-note">${escapeHtml(roundNote(input))}</p>
+${portfolio}<p class="report-note">${escapeHtml(roundNote(input))}</p>
 <p class="report-note">These are counts of published criteria, not a score. A match on every line does not mean this investor will invest, and nothing here is sent to anyone.</p>`;
 }

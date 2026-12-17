@@ -231,3 +231,59 @@ describe('deal types and revenue', () => {
     expect(find({ ...owner, businessModel: 'b2c' }, 'model', { ...pe, business_models: 'any' })?.outcome).toBe('match');
   });
 });
+
+describe('portfolio context', () => {
+  const profile = {
+    fundspec: '0.1',
+    name: 'Acme Example Capital',
+    website: 'https://acme.example',
+    investor_type: 'vc',
+    status: 'active',
+    last_reviewed: '2026-12-01',
+    portfolio: [
+      { name: 'Quillbase Example', status: 'active', sectors: ['developer-tools'], stage: 'seed', country: 'US' },
+      { name: 'Ledgerline Example', status: 'past', sectors: ['fintech'], stage: 'series-a', country: 'GB' },
+      { name: 'Unlabelled Example', status: 'active' },
+    ],
+  } as Profile;
+  const query = { stage: 'seed', country: 'US', check: { amount: 500000, currency: 'USD' }, today: '2026-12-17' } as const;
+
+  it('is absent when the profile publishes no portfolio', () => {
+    const { portfolio: _omitted, ...bare } = profile;
+    expect('portfolio' in matchProfile(bare as Profile, query)).toBe(false);
+  });
+
+  it('counts active and past investments', () => {
+    const context = matchProfile(profile, query).portfolio!;
+    expect([context.total, context.active, context.past]).toEqual([3, 2, 1]);
+  });
+
+  it('names the investments that share a sector, with the entry as evidence', () => {
+    const context = matchProfile(profile, { ...query, sectors: ['fintech'] }).portfolio!;
+    expect(context.related).toEqual([{ index: 1, name: 'Ledgerline Example', status: 'past', sharedSectors: ['fintech'], sameStage: false, sameCountry: false }]);
+    expect(context.evidence).toEqual([{ path: 'portfolio[1]', value: profile.portfolio![1] }]);
+    expect(context.summary).toContain('Ledgerline Example (past)');
+    expect(context.summary).toContain('not a match');
+  });
+
+  it('never turns the portfolio into a finding or changes the counts', () => {
+    const without = matchProfile({ ...profile, portfolio: undefined } as unknown as Profile, { ...query, sectors: ['fintech'] });
+    const withIt = matchProfile(profile, { ...query, sectors: ['fintech'] });
+    expect(withIt.findings).toEqual(without.findings);
+    expect(withIt.counts).toEqual(without.counts);
+    // sectors is not stated, so the sector result stays "confirm" whatever the portfolio holds
+    expect(withIt.findings.find((finding) => finding.criterion === 'sector')?.outcome).toBe('confirm');
+  });
+
+  it('does not call the absence of a similar investment a conflict', () => {
+    const context = matchProfile(profile, { ...query, sectors: ['space'] }).portfolio!;
+    expect(context.related).toEqual([]);
+    expect(context.summary).toContain('not a conflict');
+  });
+
+  it('singles nothing out when no sector was given', () => {
+    const context = matchProfile(profile, query).portfolio!;
+    expect(context.related).toEqual([]);
+    expect(context.summary).toContain('3 investments: 2 active and 1 past');
+  });
+});

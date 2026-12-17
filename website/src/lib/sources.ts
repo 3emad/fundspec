@@ -39,7 +39,7 @@ export const EXAMPLE_INFO: ExampleInfo[] = [
     slug: 'vc',
     title: 'A seed-stage venture firm',
     short: 'Seed-stage venture firm',
-    summary: 'Listed stages, sectors and countries, a check range in US dollars, two exclusions and an open inbound policy with an application URL.',
+    summary: 'Listed stages, sectors and countries, a check range in US dollars, two exclusions, an open inbound policy with an application URL, and a portfolio of four investments, one of them past.',
   },
   {
     slug: 'angel',
@@ -57,7 +57,7 @@ export const EXAMPLE_INFO: ExampleInfo[] = [
     slug: 'private-equity',
     title: 'A private equity firm',
     short: 'Private equity firm',
-    summary: 'A buyer of established, profitable businesses: the stage is "established", it backs companies that sell to businesses, through majority stakes and buyouts, with revenue and EBITDA ranges saying how large and how profitable, and the check is the equity for one transaction.',
+    summary: 'A buyer of established, profitable businesses: the stage is "established", it backs companies that sell to businesses, through majority stakes and buyouts, with revenue and EBITDA ranges saying how large and how profitable, and the check is the equity for one transaction. Its portfolio lists two businesses it owns and one it has sold.',
   },
   {
     slug: 'family-office',

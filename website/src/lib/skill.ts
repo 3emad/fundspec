@@ -8,9 +8,10 @@
 import {
   BUSINESS_MODELS,
   DEAL_TYPES,
-  INBOUND_POLICIES,
   INVESTOR_TYPES,
   LINK_RELATION,
+  MAX_PORTFOLIO_ENTRIES,
+  PORTFOLIO_STATUSES,
   RECOMMENDED_SECTORS,
   REGION_CODES,
   REGION_NAMES,
@@ -56,7 +57,7 @@ The full specification is at ${SITE_URL}/spec/v0.1/index.md and the JSON Schema 
 1. **Never invent the investor's criteria.** Every value in the profile comes from the user, or from their own website and then only after they confirm it. If you do not know something, ask or leave the member out. Leaving a member out means "not stated", which is a valid and honest answer.
 2. **Show the complete file and get explicit approval before you write it into the site.** A published profile is a public statement of how someone invests. People will quote it.
 3. **Do not commit, push or deploy unless the user asks you to.** Writing the file in the working tree is the job; shipping it is their decision.
-4. **Publish nothing confidential.** A profile has no members for fund size, investors in the fund, returns, valuations or portfolio terms. Do not add them, and do not put them in \`thesis\` or \`extensions\`. If the user mentions one of these, leave it out and tell them that you did and why.
+4. **Publish nothing confidential.** A profile has no members for fund size, investors in the fund, returns, valuations, amounts invested or deal terms. Do not add them, and do not put them in \`thesis\` or \`extensions\`. \`portfolio\` names companies and nothing more: list only investments that are already public, and only the ones the user tells you to list. If the user mentions one of these, leave it out and tell them that you did and why.
 5. **Do not add members that are not listed below.** Unknown members make the profile invalid.
 
 ## Step 1. Look at the site
@@ -109,6 +110,19 @@ Read the site's own pages (home, about, thesis, team, contact) for what the inve
 | \`thesis\` | What they look for, in their own words | Plain text, up to 2,000 characters |
 | \`exclusions\` | What they do not invest in | A list of up to 50 short plain-text items, each 1 to 200 characters, written as a noun phrase with a capital first letter: \`"Gambling"\`. An empty list \`[]\` states that there are none |
 | \`inbound\` | How they want to be approached | \`{ "policy", "apply_url", "notes" }\`. \`policy\` is required if \`inbound\` is present: \`open\` means unsolicited approaches are welcome, \`warm-intro\` means they want to be introduced, \`closed\` means they are not taking approaches. \`apply_url\` is the \`https://\` page or form to use. \`notes\` is up to 500 characters |
+| \`portfolio\` | Which companies they have invested in and want to list, and for each whether they still hold a stake | A list of up to ${MAX_PORTFOLIO_ENTRIES} objects, described below. Omit it if they do not want to publish one. Never an empty list |
+
+Each \`portfolio\` entry is one company:
+
+| Member | Required | Value |
+| --- | --- | --- |
+| \`name\` | yes | The name the company is known by |
+| \`status\` | yes | One of ${code(PORTFOLIO_STATUSES)}. \`active\` means the investor holds a stake today. \`past\` means it no longer does, for any reason |
+| \`website\` | no | The company's \`https://\` website |
+| \`sectors\` | no | 1 to 10 sector slugs, from the same list as the profile's \`sectors\` |
+| \`stage\` | no | The company's stage when the investor **first** invested, from the same list as \`stages\` |
+| \`country\` | no | Where the company is headquartered, as one ISO 3166-1 alpha-2 code. No region codes here |
+| \`year\` | no | The year of the first investment, as a number: \`2024\`. Not in the future |
 
 Things to get right:
 
@@ -119,13 +133,14 @@ Things to get right:
 - **Use their words for \`thesis\`.** You may tidy text they give you or that is on their site, and then show it to them. Do not write marketing copy for them.
 - **Only the sectors and values the user names.** Do not add a neighbouring sector because it seems related: \`fintech\` does not imply \`financial-services\`.
 - **If the thesis and the structured members disagree**, for example the text says "seed fund" and the stages include pre-seed, point it out and ask which is right. Do not quietly reconcile them.
+- **A portfolio is a record, not a criterion.** Take the list from the user or from their own portfolio page, and confirm every entry and its status with them. Do not add a company from your own knowledge or from a news article, do not guess a \`year\`, \`stage\` or \`sectors\` for an entry, and leave out any company the user is unsure they may name. The list may be a selection. Write each company once, with its members in this order: \`name\`, \`website\`, \`status\`, \`sectors\`, \`stage\`, \`country\`, \`year\`.
 - **Several funds at one firm.** A profile describes one investor per site. Publish the combined criteria and explain the split in \`thesis\`, or give each fund its own profile on its own domain.
 
 ## Step 3. Write the file
 
 Write the file the way \`JSON.stringify(profile, null, 2)\` would, followed by one newline: two-space indentation, and every item of a list on its own line. Put the members in this order:
 
-\`$schema\`, \`fundspec\`, \`name\`, \`website\`, \`investor_type\`, \`status\`, \`stages\`, \`sectors\`, \`geography\`, \`business_models\`, \`deal_types\`, \`check\`, \`revenue\`, \`ebitda\`, \`thesis\`, \`exclusions\`, \`inbound\`, \`last_reviewed\`
+\`$schema\`, \`fundspec\`, \`name\`, \`website\`, \`investor_type\`, \`status\`, \`stages\`, \`sectors\`, \`geography\`, \`business_models\`, \`deal_types\`, \`check\`, \`revenue\`, \`ebitda\`, \`thesis\`, \`exclusions\`, \`inbound\`, \`portfolio\`, \`last_reviewed\`
 
 Start with \`"$schema": "${SCHEMA_URL}"\` so that editors can check the file. A minimal profile:
 
@@ -156,6 +171,7 @@ Before you say the file is ready:
    - in \`check\`, \`revenue\` and \`ebitda\`, \`min\` is not greater than \`max\`;
    - \`last_reviewed\` is a real date and not later than today;
    - \`website\` has no username, query or fragment;
+   - no \`year\` in \`portfolio\` is later than this year;
    - the file is under 65,536 bytes.
 5. Every value came from the user or was confirmed by them.
 

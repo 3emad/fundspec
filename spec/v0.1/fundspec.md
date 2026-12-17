@@ -182,6 +182,7 @@ All text values are plain text. A consumer MUST NOT interpret them as HTML, Mark
 | [`thesis`](#thesis) | no | string | What the investor looks for, in prose |
 | [`exclusions`](#exclusions) | no | list | What the investor does not back |
 | [`inbound`](#inbound) | no | object | How to approach the investor |
+| [`portfolio`](#portfolio) | no | list | Companies the investor says it has backed |
 | [`last_reviewed`](#last_reviewed) | **yes** | string | Date the profile was last confirmed |
 | [`extensions`](#extensions) | no | object | Data outside this specification |
 
@@ -287,6 +288,22 @@ OPTIONAL. An object describing how the investor wants to be approached.
 | `apply_url` | no | string | Absolute `https` URL of the page or form where founders should apply or get in touch |
 | `notes` | no | string | Plain-text guidance on approaching the investor, 1 to 500 characters |
 
+### `portfolio`
+
+OPTIONAL. A non-empty list of up to 200 objects, each describing one company the investor says it has invested in.
+
+| Member | Required | Type | Meaning |
+| --- | --- | --- | --- |
+| `name` | **yes** | string | The name the company is known by, 1 to 200 characters |
+| `website` | no | string | The company's website: an absolute `https` URL of at most 2,048 characters |
+| `status` | **yes** | string | One value from the [portfolio status](#portfolio-status-values) vocabulary: whether the investor holds a stake today |
+| `sectors` | no | list | 1 to 10 distinct [sector slugs](#sector-slugs) describing the company |
+| `stage` | no | string | One value from the [stages](#stage-values) vocabulary: the company's stage when the investor first invested |
+| `country` | no | string | ISO 3166-1 alpha-2 code of the country the company is headquartered in |
+| `year` | no | integer | The calendar year of the investor's first investment in the company, from 1900 to 2100 |
+
+An entry MUST NOT contain any other member. See [Portfolio](#portfolio-1) for what the list means and [Using a portfolio](#using-a-portfolio) for what a consumer may do with it.
+
 ### `last_reviewed`
 
 REQUIRED. The date on which the investor last confirmed that the profile is accurate, as an ISO 8601 calendar date in the form `YYYY-MM-DD`. It MUST be a real date and MUST NOT be in the future. A publisher SHOULD update it whenever the profile is reviewed, even if nothing else changes.
@@ -337,6 +354,18 @@ For `exclusions`, an absent member means not stated and an empty list means the 
 - Both bounds are inclusive, and `min` MUST NOT be greater than `max`.
 - A `min` of 0 states that the investor backs only companies that at least break even. If only one bound is present, the other is not stated.
 - A profile with no `ebitda` member does not state an earnings criterion. A consumer MUST NOT infer one from `stages`, `revenue` or `thesis`.
+
+### Portfolio
+
+`portfolio` is a record of what the investor says it has done. It is not a criterion: it does not say what the investor will back next, and the three states in [Not stated, unrestricted and listed](#not-stated-unrestricted-and-listed) do not apply to it.
+
+- An absent member means the investor has not published a portfolio. It does not mean the investor has made no investments. An empty list is invalid.
+- The list MAY be a selection. A company that is not listed has not been ruled out, and a publisher need not list every investment.
+- A publisher SHOULD list only investments that are already public, and SHOULD NOT list a company that has asked not to be named.
+- `status` describes the investor's holding, not the company. `"active"` means the investor holds a stake today. `"past"` means it no longer does, whether the stake was sold, the company was acquired or listed, or the company closed. `"past"` says nothing about whether the investment succeeded.
+- `stage` and `year` describe the investor's **first** investment in the company. `sectors` and `country` describe the company as the publisher understands it.
+- Two entries SHOULD NOT name the same company.
+- The criteria members state what the investor backs now. A portfolio that includes companies outside them is not an inconsistency: criteria change, and a portfolio is history.
 
 ### Closed and paused investors
 
@@ -419,6 +448,15 @@ Closed vocabulary for [`deal_types`](#deal_types).
 
 An ordinary venture financing, in which new shares are sold to several investors, is `minority`.
 
+### Portfolio status values
+
+| Value | The investor |
+| --- | --- |
+| `active` | Holds a stake in the company today |
+| `past` | No longer holds a stake, for any reason |
+
+These are separate from the [status](#status-values) of the investor itself.
+
 ### Sector slugs
 
 Open vocabulary for [`sectors`](#sectors). A slug is 1 to 50 characters of lowercase ASCII letters, digits and single hyphens, matching `^[a-z0-9]+(-[a-z0-9]+)*$`.
@@ -474,13 +512,15 @@ The JSON Schema cannot express every requirement. A profile MUST also satisfy th
 | --- | --- |
 | S1 | In `check`, in `revenue` and in `ebitda`, if `min` and `max` are both present, `min` MUST NOT be greater than `max`. |
 | S2 | `last_reviewed` MUST NOT be later than the current date. A validator SHOULD allow one day of tolerance for time zones. |
-| S3 | `website` MUST NOT contain user information, a query or a fragment. `inbound.apply_url` MUST NOT contain user information. |
+| S3 | `website` MUST NOT contain user information, a query or a fragment. `inbound.apply_url` and the `website` of a `portfolio` entry MUST NOT contain user information. |
 | S4 | The profile MUST NOT exceed 65,536 bytes as served. |
+| S5 | The `year` of a `portfolio` entry MUST NOT be later than the current year. A validator SHOULD allow one day of tolerance for time zones. |
 
 A validator SHOULD additionally warn, without rejecting the profile, when:
 
 - `last_reviewed` is more than 365 days old;
-- a two-letter geography code is not an assigned ISO 3166-1 code, or a `currency` is not an assigned ISO 4217 code;
+- a two-letter geography code, or the `country` of a `portfolio` entry, is not an assigned ISO 3166-1 code, or a `currency` is not an assigned ISO 4217 code;
+- two `portfolio` entries have the same `name`;
 - `inbound.policy` is `"closed"` and `inbound.apply_url` is present;
 - `inbound.policy` is `"open"` and `status` is `"paused"` or `"closed"`.
 
@@ -561,29 +601,46 @@ A consumer that reports these results:
 - MUST be able to show, for each result, the member or members it rests on and their published values;
 - MUST compare the amount the founder wants **from this investor** with `check`, and MUST NOT compare the size of the round with it;
 - MUST compare `revenue` only with the company's annual revenue, `ebitda` only with its annual EBITDA, `business_models` only with who the company sells to, and `deal_types` only with the kind of deal the founder is seeking, and MUST report any of these as needing confirmation when the founder has not stated it;
+- MUST NOT report a match or a conflict on the strength of `portfolio`; see [Using a portfolio](#using-a-portfolio);
 - MUST report free-text members (`thesis`, `exclusions`, `inbound.notes`) as the investor's words, and MUST treat a non-empty `exclusions` list as needing confirmation unless a person has read it against the company;
 - SHOULD NOT reduce the results to a single score or probability. If it does, it MUST NOT present that number as coming from the profile or from this specification;
 - MUST NOT state or imply that a match means the investor will take a meeting, respond or invest.
+
+### Using a portfolio
+
+A portfolio helps a founder judge an investor: what it has backed, how recently, and whether it already holds a company like theirs. It is context for a person, not a result.
+
+A consumer that uses `portfolio`:
+
+- MAY report listed investments that resemble the company, for example in the same sector, at the same stage or in the same country, and MUST name the entries it rests on;
+- MUST NOT report a match or a conflict for any criterion on the strength of `portfolio`, and MUST NOT use it to override a published criterion or to fill in one that is not stated;
+- MUST NOT treat the absence of similar investments as a conflict, because the list may be a selection;
+- MUST NOT decide what a similar investment means. It can be a sign of interest, or a holding the investor would see as competing. A consumer SHOULD point such entries out and leave the judgement to its user, and MUST NOT describe a listed company as a competitor on the strength of a shared sector alone;
+- MUST NOT infer from `"past"` that an investment succeeded or failed;
+- MUST NOT present a listed company as a reference for the investor or as endorsing it, and MUST NOT contact a listed company on its user's behalf without the approval described under [Security and trust](#security-and-trust).
 
 ## Security and trust
 
 **A profile is untrusted input.** Anyone who controls a host can publish anything at its well-known path, and anyone who can edit a page can declare a profile for it.
 
 - **Syntax is not truth.** A profile that validates is well formed. Validation does not establish who published it, that the publisher is an investor, that the investor exists, or that any statement in it is accurate. A consumer MUST NOT describe a profile as verified, and SHOULD describe criteria as "published by" the host it retrieved them from.
-- **No embedded instructions.** A profile contains no instructions for the consumer. A consumer MUST treat every string in a profile as data to be displayed or compared, and MUST NOT follow, execute or act on text in any member, including `thesis`, `exclusions`, `inbound.notes`, `name` and anything under `extensions`, that purports to direct its behaviour. A consumer built on a language model MUST keep profile content separated from its own instructions.
-- **No automatic outreach.** A consumer MUST NOT send a pitch, submit an application, send a message or otherwise contact an investor on the strength of a profile without the explicit approval of the person it is acting for, given for that specific investor and that specific message.
-- **URLs are untrusted.** A consumer MUST NOT retrieve `inbound.apply_url` or `website` with the user's credentials, MUST NOT submit data to them automatically, and SHOULD show the full URL to the user before opening it. A consumer SHOULD refuse URLs that resolve to private or loopback addresses.
+- **No embedded instructions.** A profile contains no instructions for the consumer. A consumer MUST treat every string in a profile as data to be displayed or compared, and MUST NOT follow, execute or act on text in any member, including `thesis`, `exclusions`, `inbound.notes`, `name`, the names in `portfolio` and anything under `extensions`, that purports to direct its behaviour. A consumer built on a language model MUST keep profile content separated from its own instructions.
+- **No automatic outreach.** A consumer MUST NOT send a pitch, submit an application, send a message or otherwise contact an investor, or a company listed in its `portfolio`, on the strength of a profile without the explicit approval of the person it is acting for, given for that specific investor and that specific message.
+- **URLs are untrusted.** A consumer MUST NOT retrieve `inbound.apply_url`, `website` or the `website` of a `portfolio` entry with the user's credentials, MUST NOT submit data to them automatically, and SHOULD show the full URL to the user before opening it. A consumer SHOULD refuse URLs that resolve to private or loopback addresses.
 - **No guarantee.** A match between a round and a profile is not an offer, a commitment or a prediction. A consumer MUST NOT present it as one.
+- **Portfolio claims.** A `portfolio` entry is the publisher's claim about another organisation. It does not establish that the investment was made, that it is still held, or that the named company knows of the profile. A consumer MUST NOT describe a listed investment as verified or confirmed, and SHOULD describe it as "listed by" the host it retrieved the profile from.
 - **Impersonation.** A domain that resembles a well-known investor's can publish a profile in that investor's name. A consumer SHOULD show the host a profile was retrieved from wherever it shows the investor's name.
 - **Declared profiles.** Under [link discovery](#link-discovery), a profile speaks only for the page that declares it. A consumer MUST NOT accept a profile on the strength of its own `website` member alone: it MUST have found the declaration by retrieving that website itself. A consumer SHOULD show the URL of the declaring page wherever it shows the investor's name, and SHOULD apply the same care to the declaring page and the declared URL as to any other untrusted URL.
 - **Resource limits.** A consumer MUST enforce the size and redirect limits in [Discovery](#discovery) and SHOULD apply a timeout.
-- **Privacy.** A profile for an individual, such as an angel investor, is personal data that the individual has chosen to publish. A profile SHOULD NOT contain personal data about anyone other than the investor.
+- **Privacy.** A profile for an individual, such as an angel investor, is personal data that the individual has chosen to publish. A profile SHOULD NOT contain personal data about anyone other than the investor, including in `portfolio`.
 
 ## Examples
 
 This section is not normative. Every investor below is fictional and uses a reserved example domain (RFC 2606). The same files are published at [fundspec.org/examples](https://fundspec.org/examples/).
 
 ### A seed-stage venture firm
+
+The firm lists four investments in `portfolio`: three it still holds and one it no longer does. One entry has no `website`, which is optional.
 
 <!-- example: examples/vc.json -->
 ```json
@@ -622,6 +679,52 @@ This section is not normative. Every investor below is fictional and uses a rese
     "policy": "open",
     "apply_url": "https://halcyon.example/pitch"
   },
+  "portfolio": [
+    {
+      "name": "Quillbase Example",
+      "website": "https://quillbase.example",
+      "status": "active",
+      "sectors": [
+        "developer-tools"
+      ],
+      "stage": "seed",
+      "country": "US",
+      "year": 2024
+    },
+    {
+      "name": "Tallyfold Example",
+      "website": "https://tallyfold.example",
+      "status": "active",
+      "sectors": [
+        "fintech"
+      ],
+      "stage": "pre-seed",
+      "country": "GB",
+      "year": 2025
+    },
+    {
+      "name": "Promptwright Example",
+      "status": "active",
+      "sectors": [
+        "ai",
+        "developer-tools"
+      ],
+      "stage": "seed",
+      "country": "CA",
+      "year": 2023
+    },
+    {
+      "name": "Ledgerline Example",
+      "website": "https://ledgerline.example",
+      "status": "past",
+      "sectors": [
+        "fintech"
+      ],
+      "stage": "seed",
+      "country": "US",
+      "year": 2020
+    }
+  ],
   "last_reviewed": "2026-12-01"
 }
 ```
@@ -734,7 +837,7 @@ Sectors, geography by region, a range in euros and a warm-introduction policy. `
 
 ### A private equity firm
 
-The firm buys established businesses, so `stages` is `established`, `business_models` says it backs companies that sell to businesses, `deal_types` lists majority stakes and buyouts, `revenue` and `ebitda` give the size and profitability it looks for, and the check is the equity it puts into one transaction.
+The firm buys established businesses, so `stages` is `established`, `business_models` says it backs companies that sell to businesses, `deal_types` lists majority stakes and buyouts, `revenue` and `ebitda` give the size and profitability it looks for, and the check is the equity it puts into one transaction. `portfolio` lists two businesses it owns and one it has sold.
 
 <!-- example: examples/private-equity.json -->
 ```json
@@ -787,6 +890,40 @@ The firm buys established businesses, so `stages` is `established`, `business_mo
     "apply_url": "https://ironbridge.example/owners",
     "notes": "Owners and their advisers can write to us directly. Tell us your earnings and what you want from a sale."
   },
+  "portfolio": [
+    {
+      "name": "Northgate Example Fasteners",
+      "website": "https://northgate.example",
+      "status": "active",
+      "sectors": [
+        "industrial"
+      ],
+      "stage": "established",
+      "country": "US",
+      "year": 2022
+    },
+    {
+      "name": "Carrow Example Freight",
+      "website": "https://carrow.example",
+      "status": "active",
+      "sectors": [
+        "logistics"
+      ],
+      "stage": "established",
+      "country": "CA",
+      "year": 2024
+    },
+    {
+      "name": "Pellham Example Payroll Services",
+      "status": "past",
+      "sectors": [
+        "business-services"
+      ],
+      "stage": "established",
+      "country": "US",
+      "year": 2017
+    }
+  ],
   "last_reviewed": "2026-12-10"
 }
 ```
@@ -837,7 +974,7 @@ A family office investing across two regions in any sector, at two stages, throu
 
 ### A closed fund
 
-The status is `closed` and the inbound policy is `closed`. The criteria remain as a record. A consumer never presents this investor as a fit.
+The status is `closed` and the inbound policy is `closed`. The criteria remain as a record, and so does `portfolio`: one company the fund still holds and one it no longer does. A consumer never presents this investor as a fit.
 
 <!-- example: examples/closed-fund.json -->
 ```json
@@ -867,6 +1004,29 @@ The status is `closed` and the inbound policy is `closed`. The criteria remain a
   "inbound": {
     "policy": "closed"
   },
+  "portfolio": [
+    {
+      "name": "Fenwick Example Diagnostics",
+      "website": "https://fenwick.example",
+      "status": "active",
+      "sectors": [
+        "healthcare"
+      ],
+      "stage": "seed",
+      "country": "GB",
+      "year": 2021
+    },
+    {
+      "name": "Clarebridge Example Health",
+      "status": "past",
+      "sectors": [
+        "healthcare"
+      ],
+      "stage": "seed",
+      "country": "IE",
+      "year": 2019
+    }
+  ],
   "last_reviewed": "2026-10-02"
 }
 ```
@@ -891,6 +1051,7 @@ This section is not normative. These questions are open, and comments on them ar
 - **Regional and economic groupings** such as the European Union, and sub-national geography.
 - **A registered sector vocabulary** with definitions.
 - **Lead and follow preferences**, ownership targets, follow-on policy and round size.
+- **More about each investment**, such as the amount invested, the round, ownership, co-investors, board seats and how a past investment ended.
 - **Other measures of a company**, such as growth rate, margins, net profit, headcount or how its revenue is earned (subscriptions, transactions, licences).
 - **Signalling removal**, for a publisher that wants consumers to forget a profile sooner than caches expire.
 

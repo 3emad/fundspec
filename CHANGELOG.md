@@ -45,6 +45,14 @@ repository does not publish releases yet.
 - New optional member `ebitda`: an inclusive range for the annual EBITDA of
   the companies backed. Unlike the other ranges it may be negative. Rule S1
   covers it.
+- New optional member `portfolio`: a non-empty list of up to 200 companies
+  the investor says it has backed. Each entry has a `name` and a `status`
+  (`active`: a stake is held today; `past`: it no longer is) and may have
+  `website`, `sectors`, `stage`, `country` and `year`. It is a record, not a
+  criterion: consumers must not report a match or a conflict from it, must
+  not treat a missing similar investment as a conflict, and must not call a
+  listed investment verified. New rule S5: a `year` must not be in the
+  future. Rule S3 now covers the `website` of an entry.
 - New non-normative section, Creating a profile, pointing to the agent
   skill, the generator and the validator.
 - Several funds at one firm are explicitly deferred.

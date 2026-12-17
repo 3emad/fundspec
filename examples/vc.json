@@ -33,5 +33,51 @@
     "policy": "open",
     "apply_url": "https://halcyon.example/pitch"
   },
+  "portfolio": [
+    {
+      "name": "Quillbase Example",
+      "website": "https://quillbase.example",
+      "status": "active",
+      "sectors": [
+        "developer-tools"
+      ],
+      "stage": "seed",
+      "country": "US",
+      "year": 2024
+    },
+    {
+      "name": "Tallyfold Example",
+      "website": "https://tallyfold.example",
+      "status": "active",
+      "sectors": [
+        "fintech"
+      ],
+      "stage": "pre-seed",
+      "country": "GB",
+      "year": 2025
+    },
+    {
+      "name": "Promptwright Example",
+      "status": "active",
+      "sectors": [
+        "ai",
+        "developer-tools"
+      ],
+      "stage": "seed",
+      "country": "CA",
+      "year": 2023
+    },
+    {
+      "name": "Ledgerline Example",
+      "website": "https://ledgerline.example",
+      "status": "past",
+      "sectors": [
+        "fintech"
+      ],
+      "stage": "seed",
+      "country": "US",
+      "year": 2020
+    }
+  ],
   "last_reviewed": "2026-12-01"
 }

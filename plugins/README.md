@@ -31,7 +31,7 @@ source in the individual installation instructions.
 claude plugin validate --strict .claude-plugin/marketplace.json
 claude plugin validate --strict --profile directory plugins/fundspec-investors
 claude plugin validate --strict --profile directory plugins/fundspec-founders
-claude plugin marketplace add .
+claude plugin marketplace add ./
 ```
 
 Install each plugin alone, then both. Check that the investor plugin offers

@@ -1,7 +1,7 @@
 ---
 import CodeBlock from '../../components/CodeBlock.astro';
 import Base from '../../layouts/Base.astro';
-import { CONTRIBUTING_URL, ISSUES_URL, NEW_ISSUE_URL, SITE_URL } from '../../lib/site.ts';
+import { CONTRIBUTING_URL, ISSUES_URL, NEW_ISSUE_URL, REPO_URL, SITE_URL } from '../../lib/site.ts';
 import { EXAMPLES, EXAMPLE_INFO, INVALID_INFO } from '../../lib/sources.ts';
 ---
 
@@ -91,9 +91,11 @@ import { EXAMPLES, EXAMPLE_INFO, INVALID_INFO } from '../../lib/sources.ts';
 
     <h2 id="real-profiles">Real profiles</h2>
     <p>
-      There is no list of investors who publish a profile, because FundSpec does not run a registry and this draft has
-      only just been published. If you publish a <code>fundspec.json</code> on your own domain and would like to tell us how
-      it went, <a href={NEW_ISSUE_URL}>open an issue</a>.
+      FundSpec does not run a registry. The
+      <a href={`${REPO_URL}#investors-publishing-a-profile`}>repository README</a> keeps a short list, checked by hand,
+      of investors whose profile was live and valid on the date shown. Nothing in a listed profile is verified. If you
+      publish a <code>fundspec.json</code> on your own domain and would like to be listed or tell us how it went,
+      <a href={NEW_ISSUE_URL}>open an issue</a>.
     </p>
 
     <h2 id="contribute">Contribute</h2>

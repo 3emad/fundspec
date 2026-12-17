@@ -32,12 +32,14 @@ FundSpec is a proposed convention. It is honest to say so:
   are **not registered** with IANA.
 - No AI agent or other product is known to read these files by default.
 - No standards body, regulator or investor association endorses it.
-- There is no registry of profiles and no list of adopters.
+- There is no registry of profiles. The short list of
+  [investors publishing a profile](#investors-publishing-a-profile) below is
+  kept by hand and is not one.
 - A profile that validates is well formed. Nothing verifies who published it
   or whether its claims are true.
 
-Every investor in this repository is fictional and uses a reserved `.example`
-domain.
+Every example investor in this repository is fictional and uses a reserved
+`.example` domain.
 
 ## Adding a profile with an AI coding agent
 
@@ -91,6 +93,34 @@ Those six members are required. Stages, sectors, geography, check range,
 thesis, exclusions, inbound policy and a portfolio of past and current
 investments are optional. Leaving one out means "not
 stated", which is different from `"any"`.
+
+## Investors publishing a profile
+
+Investors with a FundSpec profile live on their own domain. Each address was
+fetched and passed the reference validator with no errors on the date shown.
+
+| Investor | Profile | Last checked |
+| --- | --- | --- |
+| Maza Ventures | <https://www.maza.vc/.well-known/fundspec.json> | 2026-12-17 |
+
+What a row means, and what it does not:
+
+- The file was reachable over HTTPS on the investor's own domain and was a
+  valid FundSpec v0.1 profile on that date. Nothing more was checked.
+- Nobody has verified the criteria, the portfolio or anything else the profile
+  claims. Read the profile itself, and treat it as the investor's own statement.
+- A row is not an endorsement of the investor by FundSpec, or of FundSpec by
+  the investor.
+- This is not a registry. Software should find profiles on investors' own
+  sites, as the specification describes, and should not read this table
+  instead.
+
+To add an investor, open a pull request that adds a row. The profile must be
+served from the domain in its own `website` member, at
+`/.well-known/fundspec.json` or through a `<link rel="fundspec">` on the home
+page, and must pass the [validator](https://fundspec.org/validator/) with no
+errors. Rows are removed when the profile stops resolving or stops validating,
+or when the investor asks.
 
 ## Repository layout
 

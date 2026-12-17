@@ -127,7 +127,7 @@ ${broken}
 
 ## Real profiles
 
-There is no list of investors who publish a profile. FundSpec does not run a registry.
+FundSpec does not run a registry. The [repository README](${REPO_URL}#investors-publishing-a-profile) keeps a short list, checked by hand, of investors whose profile was live and valid on the date shown. Nothing in a listed profile is verified.
 `;
 }
 

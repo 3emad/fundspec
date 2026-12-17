@@ -1,5 +1,5 @@
 import { formatProfile, todayUTC, validateProfile, validateText, type Issue } from '@fundspec/validator';
-import { emptyState, fieldForPointer, formToProfile, profileToForm, publishHost, type FormState } from '../lib/generator.ts';
+import { emptyRow, emptyState, fieldForPointer, formToProfile, isBlankRow, profileToForm, publishHost, type FormState, type PortfolioRow } from '../lib/generator.ts';
 import { highlightJson } from '../lib/highlight.ts';
 import { issuesHtml, plural, summarise, summaryHtml } from '../lib/issues.ts';
 import { announce, downloadText } from './copy.ts';
@@ -40,6 +40,43 @@ let showAll = false;
 const touched = new Set<string>();
 let text = '';
 
+const PORTFOLIO_FIELDS = ['name', 'website', 'status', 'sectors', 'stage', 'country', 'year'] as const;
+const portfolioRows = document.querySelector<HTMLElement>('#g-portfolio-rows')!;
+const portfolioTemplate = document.querySelector<HTMLTemplateElement>('#g-portfolio-row')!;
+let rowSerial = 0;
+
+type RowControl = HTMLInputElement | HTMLSelectElement;
+const rowControl = (row: Element, field: string) => row.querySelector<RowControl>(`[data-pf="${field}"]`)!;
+
+function numberRows(): void {
+  [...portfolioRows.children].forEach((row, index) => {
+    row.querySelector('[data-pf-number]')!.textContent = String(index + 1);
+    row.querySelector('[data-pf-remove]')!.setAttribute('aria-label', `Remove investment ${index + 1}`);
+  });
+}
+
+function addRow(values: PortfolioRow): HTMLElement {
+  const row = (portfolioTemplate.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+  rowSerial += 1;
+  for (const field of PORTFOLIO_FIELDS) {
+    const input = rowControl(row, field);
+    input.id = `g-pf-${rowSerial}-${field}`;
+    row.querySelector<HTMLLabelElement>(`[data-pf-label="${field}"]`)!.htmlFor = input.id;
+    input.value = values[field];
+  }
+  portfolioRows.append(row);
+  numberRows();
+  return row;
+}
+
+function readRows(): PortfolioRow[] {
+  return [...portfolioRows.children].map((row) => {
+    const values = emptyRow();
+    for (const field of PORTFOLIO_FIELDS) values[field] = rowControl(row, field).value;
+    return values;
+  });
+}
+
 const control = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 const group = (name: string) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
 
@@ -50,6 +87,7 @@ function readState(): FormState {
   for (const name of MODE_FIELDS) record[name] = group(name).find((input) => input.checked)?.value ?? 'unstated';
   for (const name of LIST_FIELDS) record[name] = group(name).filter((input) => input.checked).map((input) => input.value);
   state.includeSchema = (control('includeSchema') as HTMLInputElement).checked;
+  state.portfolio = readRows();
   state.extensions = extensions;
   return state;
 }
@@ -60,7 +98,18 @@ function writeState(state: FormState): void {
   for (const name of MODE_FIELDS) for (const input of group(name)) input.checked = input.value === record[name];
   for (const name of LIST_FIELDS) for (const input of group(name)) input.checked = (record[name] as string[]).includes(input.value);
   (control('includeSchema') as HTMLInputElement).checked = state.includeSchema;
+  portfolioRows.replaceChildren();
+  for (const row of state.portfolio) addRow(row);
   extensions = state.extensions;
+}
+
+/** Where a problem is, in the form's terms: the row a portfolio entry was typed in. */
+function describe(found: Issue): string {
+  const entry = /^\/portfolio\/(\d+)/.exec(found.pointer);
+  if (!entry) return `${found.message} ${found.fix}`;
+  const filled = readRows().flatMap((row, index) => (isBlankRow(row) ? [] : [index]));
+  const row = filled[Number(entry[1])];
+  return `${row === undefined ? '' : `Investment ${row + 1}: `}${found.message} ${found.fix}`;
 }
 
 function showErrors(issues: Issue[]): Issue[] {
@@ -78,7 +127,7 @@ function showErrors(issues: Issue[]): Issue[] {
     const found = visible ? (byField.get(field) ?? []) : [];
     const errors = found.filter((issue) => issue.severity === 'error');
     const shown = errors.length > 0 ? errors : found;
-    slot.textContent = shown.map((issue) => `${issue.message} ${issue.fix}`).join(' ');
+    slot.textContent = shown.map(describe).join(' ');
     slot.classList.toggle('warning', errors.length === 0 && shown.length > 0);
     const input = form.elements.namedItem(INPUT_OF_FIELD[field] ?? field);
     if (input instanceof HTMLElement) {
@@ -164,6 +213,7 @@ function importProfile(source: string, label: string): void {
 }
 
 function markTouched(target: EventTarget | null): void {
+  if (target instanceof Element && target.closest('#g-portfolio-rows')) touched.add('portfolio');
   const name = (target as HTMLInputElement | null)?.name;
   if (name) touched.add(FIELD_OF_INPUT[name] ?? name);
 }
@@ -181,6 +231,22 @@ form.addEventListener('focusout', (event) => {
   render();
 });
 form.addEventListener('submit', (event) => event.preventDefault());
+
+document.querySelector('#g-portfolio-add')!.addEventListener('click', () => {
+  const row = addRow(emptyRow());
+  rowControl(row, 'name').focus();
+  render();
+});
+
+portfolioRows.addEventListener('click', (event) => {
+  const button = (event.target as Element).closest('[data-pf-remove]');
+  if (!button) return;
+  button.closest('.portfolio-row')!.remove();
+  numberRows();
+  touched.add('portfolio');
+  render();
+  document.querySelector<HTMLElement>('#g-portfolio-add')!.focus();
+});
 
 document.querySelector('#gen-download')!.addEventListener('click', () => {
   showAll = true;

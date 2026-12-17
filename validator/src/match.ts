@@ -10,6 +10,10 @@
  *   match     the published criterion covers what the founder asked for
  *   conflict  the published criterion rules it out
  *   confirm   the profile does not settle the question; a person has to ask
+ *
+ * A published portfolio is reported separately, as context. It never produces
+ * a finding and never changes the counts: what an investor has backed is not
+ * a statement of what it will back, and the list may be a selection.
  */
 
 import { geographyName, isKnownCountry, isRegionCode, regionContains } from './regions.ts';
@@ -22,6 +26,7 @@ import {
   STALE_AFTER_DAYS,
   type BusinessModel,
   type DealType,
+  type PortfolioEntry,
   type Profile,
   type Stage,
 } from './vocab.ts';
@@ -73,9 +78,34 @@ export interface Approach {
   evidence: Evidence[];
 }
 
+/** A listed investment that has something in common with the founder's company. */
+export interface RelatedInvestment {
+  /** Position of the entry in `portfolio`, from 0. */
+  index: number;
+  name: string;
+  status: PortfolioEntry['status'];
+  /** The sectors the entry shares with the company. */
+  sharedSectors: string[];
+  sameStage: boolean;
+  sameCountry: boolean;
+}
+
+/** What the published portfolio shows. Context for a person, never a result. */
+export interface PortfolioContext {
+  total: number;
+  active: number;
+  past: number;
+  /** Entries sharing a sector with the company, in published order. */
+  related: RelatedInvestment[];
+  summary: string;
+  evidence: Evidence[];
+}
+
 export interface MatchReport {
   findings: Finding[];
   approach: Approach;
+  /** Present only when the profile publishes a portfolio. */
+  portfolio?: PortfolioContext;
   counts: Record<Outcome, number>;
 }
 
@@ -347,6 +377,45 @@ function approach(profile: Profile): Approach {
   return { summary: 'The investor welcomes unsolicited approaches but publishes no application URL. Check the website.', evidence };
 }
 
+function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`;
+}
+
+function portfolioContext(profile: Profile, query: FounderQuery): PortfolioContext | undefined {
+  const entries = profile.portfolio;
+  if (entries === undefined) return undefined;
+  const active = entries.filter((entry) => entry.status === 'active').length;
+  const past = entries.length - active;
+  const wanted = query.sectors ?? [];
+
+  const related: RelatedInvestment[] = [];
+  entries.forEach((entry, index) => {
+    const sharedSectors = wanted.filter((sector) => entry.sectors?.includes(sector));
+    if (sharedSectors.length === 0) return;
+    related.push({
+      index,
+      name: entry.name,
+      status: entry.status,
+      sharedSectors,
+      sameStage: entry.stage === query.stage,
+      sameCountry: entry.country === query.country,
+    });
+  });
+
+  const evidence: Evidence[] = related.map((item) => ({ path: `portfolio[${item.index}]`, value: entries[item.index] }));
+  let summary = `The investor lists ${count(entries.length, 'investment')}: ${active} active and ${past} past.`;
+  if (wanted.length === 0) {
+    summary += ' No sector was given for the company, so none of them is singled out.';
+  } else if (related.length === 0) {
+    summary += ` None of them names ${wanted.join(' or ')} as a sector. The list may be a selection, so this is not a conflict.`;
+  } else {
+    const names = related.map((item) => `${item.name} (${item.status})`).join(', ');
+    summary += ` ${related.length === 1 ? 'One shares' : `${related.length} share`} a sector with the company: ${names}. That can be a sign of interest or a holding the investor would see as competing. It is for a person to judge, and it is not a match.`;
+  }
+  if (evidence.length === 0) evidence.push({ path: 'portfolio', value: `${count(entries.length, 'entry').replace('entrys', 'entries')}` });
+  return { total: entries.length, active, past, related, summary, evidence };
+}
+
 /**
  * Compare `query` with `profile`. The profile must already have passed
  * validation; this function does not re-validate it.
@@ -369,5 +438,8 @@ export function matchProfile(profile: Profile, query: FounderQuery): MatchReport
   const counts: Record<Outcome, number> = { match: 0, conflict: 0, confirm: 0 };
   for (const finding of findings) counts[finding.outcome] += 1;
 
-  return { findings, approach: approach(profile), counts };
+  const report: MatchReport = { findings, approach: approach(profile), counts };
+  const portfolio = portfolioContext(profile, query);
+  if (portfolio) report.portfolio = portfolio;
+  return report;
 }

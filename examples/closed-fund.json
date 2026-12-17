@@ -24,5 +24,28 @@
   "inbound": {
     "policy": "closed"
   },
+  "portfolio": [
+    {
+      "name": "Fenwick Example Diagnostics",
+      "website": "https://fenwick.example",
+      "status": "active",
+      "sectors": [
+        "healthcare"
+      ],
+      "stage": "seed",
+      "country": "GB",
+      "year": 2021
+    },
+    {
+      "name": "Clarebridge Example Health",
+      "status": "past",
+      "sectors": [
+        "healthcare"
+      ],
+      "stage": "seed",
+      "country": "IE",
+      "year": 2019
+    }
+  ],
   "last_reviewed": "2026-10-02"
 }

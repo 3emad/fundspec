@@ -439,3 +439,92 @@ describe('paths', () => {
     expect(pointerToPath('/$schema')).toBe('$schema');
   });
 });
+
+describe('portfolio', () => {
+  const NOW = '2026-12-17';
+  const base = {
+    fundspec: '0.1',
+    name: 'Acme Example Capital',
+    website: 'https://acme.example',
+    investor_type: 'vc',
+    status: 'active',
+    last_reviewed: '2026-12-01',
+  };
+  const check = (portfolio: unknown) => validateProfile({ ...base, portfolio }, { today: NOW });
+  const codes = (portfolio: unknown) => check(portfolio).issues.map((entry) => `${entry.severity}:${entry.code}:${entry.pointer}`);
+
+  it('accepts an entry with only a name and a status', () => {
+    expect(check([{ name: 'Quillbase Example', status: 'active' }]).issues).toEqual([]);
+  });
+
+  it('accepts a full entry', () => {
+    const entry = { name: 'Quillbase Example', website: 'https://quillbase.example', status: 'past', sectors: ['fintech'], stage: 'seed', country: 'US', year: 2020 };
+    expect(check([entry]).issues).toEqual([]);
+  });
+
+  it('rejects an empty list and says what it would mean', () => {
+    const [found] = check([]).issues;
+    expect(found?.code).toBe('empty-list');
+    expect(found?.message).toContain('portfolio');
+    expect(found?.fix).not.toContain('"any"');
+  });
+
+  it('requires a name and a status', () => {
+    expect(codes([{ name: 'Quillbase Example' }])).toEqual(['error:required:/portfolio/0/status']);
+    expect(codes([{ status: 'active' }])).toEqual(['error:required:/portfolio/0/name']);
+  });
+
+  it('keeps the portfolio status vocabulary apart from the investor status', () => {
+    expect(codes([{ name: 'A', status: 'closed' }])).toEqual(['error:not-in-vocabulary:/portfolio/0/status']);
+    expect(codes([{ name: 'A', status: 'exited' }])).toEqual(['error:not-in-vocabulary:/portfolio/0/status']);
+  });
+
+  it('rejects members the specification does not define, with a suggestion', () => {
+    const [found] = check([{ name: 'A', status: 'active', amount: 500000 }]).issues;
+    expect(found?.code).toBe('unknown-field');
+    expect(found?.pointer).toBe('/portfolio/0/amount');
+    const [typo] = check([{ name: 'A', status: 'active', sector: ['ai'] }]).issues;
+    expect(typo?.fix).toContain('"sectors"');
+  });
+
+  it('checks the shape of each optional member', () => {
+    expect(codes([{ name: 'A', status: 'active', website: 'http://a.example' }])).toEqual(['error:url-not-https:/portfolio/0/website']);
+    expect(codes([{ name: 'A', status: 'active', website: 'https://user:pw@a.example' }])).toEqual(['error:url-credentials:/portfolio/0/website']);
+    expect(codes([{ name: 'A', status: 'active', sectors: ['Fin Tech'] }])).toEqual(['error:sector-format:/portfolio/0/sectors/0']);
+    expect(codes([{ name: 'A', status: 'active', sectors: [] }])).toEqual(['error:empty-list:/portfolio/0/sectors']);
+    expect(codes([{ name: 'A', status: 'active', stage: 'series-z' }])).toEqual(['error:not-in-vocabulary:/portfolio/0/stage']);
+    expect(codes([{ name: 'A', status: 'active', country: 'usa' }])).toEqual(['error:country-format:/portfolio/0/country']);
+    expect(codes([{ name: 'A', status: 'active', country: '150' }])).toEqual(['error:country-format:/portfolio/0/country']);
+    expect(codes([{ name: 'A', status: 'active', year: '2024' }])).toEqual(['error:year-type:/portfolio/0/year']);
+    expect(codes([{ name: 'A', status: 'active', year: 24 }])).toEqual(['error:year-range:/portfolio/0/year']);
+  });
+
+  it('applies rule S5: a year must not be in the future', () => {
+    expect(codes([{ name: 'A', status: 'active', year: 2026 }])).toEqual([]);
+    expect(codes([{ name: 'A', status: 'active', year: 2027 }])).toEqual(['error:portfolio-year-in-future:/portfolio/0/year']);
+    const newYearsEve = validateProfile({ ...base, last_reviewed: '2026-12-31', portfolio: [{ name: 'A', status: 'active', year: 2027 }] }, { today: '2026-12-31' });
+    expect(newYearsEve.issues).toEqual([]);
+  });
+
+  it('warns about an unknown country and a repeated name without rejecting', () => {
+    const result = check([
+      { name: 'Quillbase Example', status: 'active', country: 'ZZ' },
+      { name: ' quillbase example ', status: 'past' },
+    ]);
+    expect(result.valid).toBe(true);
+    expect(result.issues.map((entry) => `${entry.code}:${entry.pointer}`)).toEqual(['country-unknown:/portfolio/0/country', 'portfolio-duplicate-name:/portfolio/1/name']);
+  });
+
+  it('allows at most 200 entries', () => {
+    const many = Array.from({ length: 201 }, (_, index) => ({ name: `Company ${index}`, status: 'active' }));
+    expect(codes(many)).toEqual(['error:too-many-items:/portfolio']);
+    expect(check(many.slice(0, 200)).valid).toBe(true);
+  });
+
+  it('writes the members of an entry in a stable order', () => {
+    const text = formatProfile({ ...base, portfolio: [{ year: 2024, status: 'past', name: 'A' }] });
+    expect(text.indexOf('"name": "A"')).toBeLessThan(text.indexOf('"status": "past"'));
+    expect(text.indexOf('"status": "past"')).toBeLessThan(text.indexOf('"year": 2024'));
+    expect(text.indexOf('"portfolio"')).toBeLessThan(text.indexOf('"last_reviewed"'));
+  });
+});

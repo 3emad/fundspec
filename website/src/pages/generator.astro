@@ -8,6 +8,9 @@ import {
   INBOUND_POLICY_LABELS,
   INVESTOR_TYPES,
   INVESTOR_TYPE_LABELS,
+  MAX_PORTFOLIO_ENTRIES,
+  PORTFOLIO_STATUSES,
+  PORTFOLIO_STATUS_LABELS,
   RECOMMENDED_SECTORS,
   REGION_CODES,
   REGION_NAMES,
@@ -321,6 +324,68 @@ const modes = (field: string, anyLabel: string) => [
           </div>
           <p class="field-error" id="err-exclusions"></p>
         </fieldset>
+      </section>
+
+      <section class="form-group" aria-labelledby="g-h-portfolio">
+        <h2 id="g-h-portfolio">What you have backed</h2>
+        <p>
+          Optional. Companies you have invested in, so a founder can see what you have backed and whether you already
+          hold a company like theirs. It is a record, not a criterion, and it can be a selection of up to {MAX_PORTFOLIO_ENTRIES}.
+          List only investments that are already public.
+        </p>
+        <div id="g-portfolio-rows"></div>
+        <template id="g-portfolio-row">
+          <fieldset class="portfolio-row">
+            <legend>Investment <span data-pf-number></span></legend>
+            <div class="row">
+              <div>
+                <label data-pf-label="name">Company name</label>
+                <input type="text" data-pf="name" maxlength="200" />
+              </div>
+              <div>
+                <label data-pf-label="status">Status</label>
+                <select data-pf="status">
+                  {PORTFOLIO_STATUSES.map((value) => <option value={value}>{PORTFOLIO_STATUS_LABELS[value]}</option>)}
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label data-pf-label="website">Website</label>
+                <input type="text" inputmode="url" data-pf="website" placeholder="https://" spellcheck="false" autocapitalize="off" />
+              </div>
+              <div>
+                <label data-pf-label="sectors">Sectors</label>
+                <input type="text" data-pf="sectors" placeholder="fintech, ai" spellcheck="false" autocapitalize="off" />
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <label data-pf-label="stage">Stage when you first invested</label>
+                <select data-pf="stage">
+                  <option value="">Not stated</option>
+                  {STAGES.map((value) => <option value={value}>{STAGE_LABELS[value]}</option>)}
+                </select>
+              </div>
+              <div>
+                <label data-pf-label="country">Country</label>
+                <input type="text" data-pf="country" maxlength="2" placeholder="US" spellcheck="false" autocapitalize="characters" />
+              </div>
+              <div>
+                <label data-pf-label="year">Year first invested</label>
+                <input type="text" inputmode="numeric" data-pf="year" maxlength="4" placeholder="2024" />
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="button quiet" data-pf-remove>Remove</button>
+            </div>
+          </fieldset>
+        </template>
+        <p class="field-error" id="err-portfolio" role="status"></p>
+        <div class="actions">
+          <button type="button" class="button" id="g-portfolio-add">Add an investment</button>
+        </div>
+        <p class="hint">Only the name and status are needed for each. Sectors are separated by commas; the country is a two-letter ISO 3166-1 code.</p>
       </section>
 
       <section class="form-group" aria-labelledby="g-h-inbound">

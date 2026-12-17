@@ -19,11 +19,12 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import type { ErrorObject, ValidateFunction } from 'ajv';
 import addFormats from 'ajv-formats';
 import schema from '../../spec/v0.1/schema.json';
-import { daysBetween, parseDate, todayUTC } from './dates.ts';
+import { currentYear, daysBetween, parseDate, todayUTC } from './dates.ts';
 import { REGION_CODES, REGION_NAMES, isKnownCountry, isRegionCode, regionContains } from './regions.ts';
 import {
   CANONICAL_KEY_ORDER,
   MAX_PROFILE_BYTES,
+  PORTFOLIO_KEY_ORDER,
   SCHEMA_URL,
   STALE_AFTER_DAYS,
   SUPPORTED_VERSION,
@@ -400,6 +401,16 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
         '/ebitda/currency': 'Add "currency" with an ISO 4217 code such as "USD".',
         '/inbound/policy': 'Add "policy": "open", "warm-intro" or "closed".',
       };
+      if (/^\/portfolio\/\d+$/.test(pointer)) {
+        return make(
+          'required',
+          at,
+          `Required field "${missing}" is missing from this investment.`,
+          missing === 'status'
+            ? 'Add "status": "active" if you hold a stake in the company today, or "past" if you no longer do.'
+            : 'Add "name" with the name the company is known by.',
+        );
+      }
       return make('required', at, `Required field "${missing}" is missing.`, fixes[at] ?? `Add "${missing}".`);
     }
 
@@ -414,10 +425,13 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
       }
       const extra = String(params.additionalProperty);
       const at = `${pointer}/${escapeToken(extra)}`;
-      const parent = getAt(schema, pointer === '' ? '/properties' : `/properties${pointer}/properties`);
+      const parent = getAt(
+        schema,
+        pointer === '' ? '/properties' : /^\/portfolio\/\d+$/.test(pointer) ? '/properties/portfolio/items/properties' : `/properties${pointer}/properties`,
+      );
       const known = isPlainObject(parent) ? Object.keys(parent) : [...CANONICAL_KEY_ORDER];
       const suggestion = nearest(extra, known);
-      const where = pointer === '' ? 'FundSpec 0.1' : `"${pointerToPath(pointer)}"`;
+      const where = pointer === '' ? 'FundSpec 0.1' : /^\/portfolio\/\d+$/.test(pointer) ? 'a portfolio entry' : `"${pointerToPath(pointer)}"`;
       return make(
         'unknown-field',
         at,
@@ -487,6 +501,14 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
           'Write "any" for no restriction, use a list such as ["seed"], or remove the field if you do not want to state it.',
         );
       }
+      if (/^\/portfolio\/\d+\/year$/.test(pointer)) {
+        return make(
+          'year-type',
+          pointer,
+          `The year must be a whole number, but it is ${quote(value)}.`,
+          'Write the year as four digits without quotes, such as 2024.',
+        );
+      }
       if (/^\/(check|revenue|ebitda)\/(min|max)$/.test(pointer)) {
         return make(
           'amount-type',
@@ -504,6 +526,17 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
     }
 
     case 'minItems':
+      if (pointer === '/portfolio') {
+        return make(
+          'empty-list',
+          pointer,
+          '"portfolio" is an empty list, which does not say whether the investor has made any investments.',
+          'List at least one investment, or remove the field if you do not want to publish a portfolio.',
+        );
+      }
+      if (/^\/portfolio\/\d+\/sectors$/.test(pointer)) {
+        return make('empty-list', pointer, 'The list of sectors for this investment is empty.', 'List at least one sector, or remove "sectors" from the entry.');
+      }
       return make(
         'empty-list',
         pointer,
@@ -541,6 +574,14 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
 
     case 'minimum':
     case 'maximum':
+      if (/^\/portfolio\/\d+\/year$/.test(pointer)) {
+        return make(
+          'year-range',
+          pointer,
+          `The year must be ${keyword === 'minimum' ? 'at least' : 'at most'} ${String(params.limit)}, but it is ${quote(value)}.`,
+          'Use the four-digit calendar year of your first investment in the company, such as 2024.',
+        );
+      }
       return make(
         'amount-range',
         pointer,
@@ -577,7 +618,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
 
     case 'pattern': {
       const text = typeof value === 'string' ? value : '';
-      if (pointer === '/website' || pointer === '/inbound/apply_url') {
+      if (pointer === '/website' || pointer === '/inbound/apply_url' || /^\/portfolio\/\d+\/website$/.test(pointer)) {
         return make(
           'url-not-https',
           pointer,
@@ -596,7 +637,7 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
           /^[A-Z]{3}$/.test(upper) ? `Write the code in capitals: "${upper}".` : 'Use a three-letter code in capitals, such as "USD", "EUR" or "GBP".',
         );
       }
-      if (pointer.startsWith('/sectors/')) {
+      if (/^\/(sectors|portfolio\/\d+\/sectors)\/\d+$/.test(pointer)) {
         const slug = text
           .toLowerCase()
           .replace(/&/g, ' and ')
@@ -607,6 +648,17 @@ function describeSchemaError(error: ErrorObject, root: unknown): Issue | undefin
           pointer,
           `${quote(value)} is not a sector slug.`,
           slug ? `Use lowercase letters, digits and hyphens: "${slug}".` : 'Use lowercase letters, digits and hyphens, such as "developer-tools".',
+        );
+      }
+      if (/^\/portfolio\/\d+\/country$/.test(pointer)) {
+        const upper = text.toUpperCase();
+        return make(
+          'country-format',
+          pointer,
+          `${quote(value)} is not a country code.`,
+          /^[A-Z]{2}$/.test(upper)
+            ? `Write the country code in capitals: "${upper}".`
+            : 'Use a two-letter ISO 3166-1 country code in capitals, such as "US". The United Kingdom is "GB".',
         );
       }
       if (pointer.startsWith('/geography/')) {
@@ -796,6 +848,47 @@ function semanticIssues(value: Record<string, unknown>, today: string): Issue[] 
     });
   }
 
+  const portfolio = value.portfolio;
+  if (Array.isArray(portfolio)) {
+    const latest = currentYear(today);
+    const names = new Map<string, number>();
+    portfolio.forEach((entry, index) => {
+      if (!isPlainObject(entry)) return;
+      const at = `/portfolio/${index}`;
+      const siteIssue = urlShapeIssue(entry.website, `${at}/website`);
+      if (siteIssue) issues.push(siteIssue);
+      if (Number.isInteger(entry.year) && latest !== undefined && (entry.year as number) > latest && (entry.year as number) <= 2100) {
+        error(
+          'portfolio-year-in-future',
+          `${at}/year`,
+          `The year of this investment is ${String(entry.year)}, which is in the future.`,
+          `Use the year you first invested in the company, no later than ${latest}.`,
+        );
+      }
+      if (typeof entry.country === 'string' && /^[A-Z]{2}$/.test(entry.country) && !isKnownCountry(entry.country)) {
+        warning(
+          'country-unknown',
+          `${at}/country`,
+          `"${entry.country}" is not a country code this validator recognises.`,
+          'Check the code against ISO 3166-1 alpha-2. The United Kingdom is "GB", not "UK".',
+        );
+      }
+      if (typeof entry.name === 'string' && entry.name.trim() !== '') {
+        const key = entry.name.trim().toLowerCase();
+        const first = names.get(key);
+        if (first === undefined) names.set(key, index);
+        else {
+          warning(
+            'portfolio-duplicate-name',
+            `${at}/name`,
+            `This investment has the same name as investment ${first + 1} in the list.`,
+            'List each company once. If these are two different companies, add a detail to one of the names.',
+          );
+        }
+      }
+    });
+  }
+
   return issues;
 }
 
@@ -902,6 +995,15 @@ export function validateText(text: string, options: ValidateOptions = {}): Valid
 export function formatProfile(profile: Record<string, unknown>): string {
   const ordered: Record<string, unknown> = {};
   for (const key of CANONICAL_KEY_ORDER) if (key in profile) ordered[key] = profile[key];
+  if (Array.isArray(ordered.portfolio)) {
+    ordered.portfolio = ordered.portfolio.map((entry: unknown) => {
+      if (!isPlainObject(entry)) return entry;
+      const sorted: Record<string, unknown> = {};
+      for (const key of PORTFOLIO_KEY_ORDER) if (key in entry) sorted[key] = entry[key];
+      for (const key of Object.keys(entry)) if (!(key in sorted)) sorted[key] = entry[key];
+      return sorted;
+    });
+  }
   for (const key of Object.keys(profile)) if (!(key in ordered)) ordered[key] = profile[key];
   return `${JSON.stringify(ordered, null, 2)}\n`;
 }

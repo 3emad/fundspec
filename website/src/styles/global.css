@@ -1263,3 +1263,12 @@ input[type='radio'] {
     background: #fff;
   }
 }
+
+.portfolio-row {
+  margin-bottom: 1rem;
+}
+
+.portfolio-row .row + .row,
+.portfolio-row .row + .actions {
+  margin-top: 0.9rem;
+}

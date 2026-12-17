@@ -88,7 +88,8 @@ most investors do not publish a profile yet, so it can only read those that do.
 ```
 
 Those six members are required. Stages, sectors, geography, check range,
-thesis, exclusions and inbound policy are optional. Leaving one out means "not
+thesis, exclusions, inbound policy and a portfolio of past and current
+investments are optional. Leaving one out means "not
 stated", which is different from `"any"`.
 
 ## Repository layout

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { formatProfile, validateProfile, validateText } from '@fundspec/validator';
-import { emptyState, fieldForPointer, formToProfile, parseAmount, profileToForm, publishHost, slugify } from '../src/lib/generator.ts';
+import { emptyRow, emptyState, fieldForPointer, formToProfile, parseAmount, profileToForm, publishHost, slugify, type PortfolioRow } from '../src/lib/generator.ts';
 
 const TODAY = '2026-12-16';
 const examplesDir = new URL('../../examples/', import.meta.url);
@@ -201,5 +201,45 @@ describe('helpers', () => {
   it('maps every schema error on an example to a form field', () => {
     const result = validateText(example('invalid/empty-and-unrestricted.json'), { today: TODAY });
     for (const issue of result.issues) expect(fieldForPointer(issue.pointer), issue.pointer).toBeDefined();
+  });
+});
+
+describe('portfolio rows', () => {
+  const row = (values: Partial<PortfolioRow>): PortfolioRow => ({ ...emptyRow(), ...values });
+
+  it('publishes no portfolio when there are no rows, or only blank ones', () => {
+    expect('portfolio' in formToProfile(emptyState(TODAY))).toBe(false);
+    expect('portfolio' in formToProfile({ ...emptyState(TODAY), portfolio: [emptyRow(), row({ status: 'past' })] })).toBe(false);
+  });
+
+  it('normalises what was typed', () => {
+    const profile = formToProfile({
+      ...emptyState(TODAY),
+      portfolio: [emptyRow(), row({ name: ' Quillbase Example ', website: ' https://quillbase.example ', status: 'past', sectors: 'Fin Tech, ai, ai', stage: 'seed', country: 'us', year: ' 2024 ' })],
+    });
+    expect(profile.portfolio).toEqual([
+      { name: 'Quillbase Example', website: 'https://quillbase.example', status: 'past', sectors: ['fin-tech', 'ai'], stage: 'seed', country: 'US', year: 2024 },
+    ]);
+  });
+
+  it('leaves a bad year for validation to point at', () => {
+    const profile = formToProfile({ ...emptyState(TODAY), name: 'A', portfolio: [row({ name: 'Quillbase Example', year: 'last year' })] });
+    const found = validateProfile(profile, { today: TODAY }).issues.find((entry) => entry.pointer.startsWith('/portfolio'));
+    expect(found?.code).toBe('year-type');
+    expect(fieldForPointer(found!.pointer)).toBe('portfolio');
+  });
+
+  it('reports a row with details but no name', () => {
+    const profile = formToProfile({ ...emptyState(TODAY), portfolio: [row({ website: 'https://quillbase.example' })] });
+    const found = validateProfile(profile, { today: TODAY }).issues.find((entry) => entry.pointer.startsWith('/portfolio'));
+    expect(found?.pointer).toBe('/portfolio/0/name');
+  });
+
+  it('says what an import could not keep', () => {
+    const { state, ignored } = profileToForm({ fundspec: '0.1', portfolio: [{ name: 'A', status: 'exited', amount: 1 }, 'B'] }, TODAY);
+    expect(state.portfolio).toHaveLength(1);
+    expect(state.portfolio[0]!.name).toBe('A');
+    expect(ignored).toContain('portfolio (some values)');
+    expect(profileToForm({ fundspec: '0.1', portfolio: 'none' }, TODAY).ignored).toContain('portfolio');
   });
 });

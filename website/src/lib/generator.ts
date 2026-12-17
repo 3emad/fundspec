@@ -9,6 +9,7 @@ import {
   DEAL_TYPES,
   INBOUND_POLICIES,
   INVESTOR_TYPES,
+  PORTFOLIO_STATUSES,
   RECOMMENDED_SECTORS,
   REGION_CODES,
   SCHEMA_URL,
@@ -19,6 +20,27 @@ import {
 
 export type CriterionMode = 'unstated' | 'any' | 'list';
 export type ExclusionsMode = 'unstated' | 'none' | 'list';
+
+/** One investment as typed. Every value is text until the profile is built. */
+export interface PortfolioRow {
+  name: string;
+  website: string;
+  status: string;
+  /** Sector slugs or names as typed, separated by commas. */
+  sectors: string;
+  stage: string;
+  country: string;
+  year: string;
+}
+
+export function emptyRow(): PortfolioRow {
+  return { name: '', website: '', status: 'active', sectors: '', stage: '', country: '', year: '' };
+}
+
+/** True when nothing has been typed in the row. Blank rows are not written to the profile. */
+export function isBlankRow(row: PortfolioRow): boolean {
+  return [row.name, row.website, row.sectors, row.stage, row.country, row.year].every((value) => value.trim() === '');
+}
 
 export interface FormState {
   includeSchema: boolean;
@@ -56,6 +78,8 @@ export interface FormState {
   inboundPolicy: string;
   applyUrl: string;
   inboundNotes: string;
+  /** Investments, one row each. Blank rows are ignored. */
+  portfolio: PortfolioRow[];
   lastReviewed: string;
   /** Extension data carried through an import untouched. The form does not edit it. */
   extensions: Record<string, unknown> | null;
@@ -95,6 +119,7 @@ export function emptyState(today: string): FormState {
     inboundPolicy: '',
     applyUrl: '',
     inboundNotes: '',
+    portfolio: [],
     lastReviewed: today,
     extensions: null,
   };
@@ -213,6 +238,24 @@ export function formToProfile(state: FormState): Record<string, unknown> {
     profile.inbound = inbound;
   }
 
+  const portfolio = state.portfolio.filter((row) => !isBlankRow(row)).map((row) => {
+    const entry: Record<string, unknown> = {};
+    const company = row.name.trim();
+    if (company) entry.name = company;
+    const site = row.website.trim();
+    if (site) entry.website = site;
+    if (row.status) entry.status = row.status;
+    const rowSectors = unique(splitList(row.sectors, /[,\n]+/).map(slugify).filter(Boolean));
+    if (rowSectors.length > 0) entry.sectors = rowSectors;
+    if (row.stage) entry.stage = row.stage;
+    const country = row.country.trim().toUpperCase();
+    if (country) entry.country = country;
+    const year = row.year.trim();
+    if (year) entry.year = /^\d{1,6}$/.test(year) ? Number(year) : year;
+    return entry;
+  });
+  if (portfolio.length > 0) profile.portfolio = portfolio;
+
   const reviewed = state.lastReviewed.trim();
   if (reviewed) profile.last_reviewed = reviewed;
 
@@ -239,6 +282,7 @@ const KNOWN_MEMBERS = new Set([
   'thesis',
   'exclusions',
   'inbound',
+  'portfolio',
   'last_reviewed',
   'extensions',
 ]);
@@ -349,6 +393,35 @@ export function profileToForm(profile: unknown, today: string): ImportResult {
     if (!state.inboundPolicy) ignored.push('inbound (no recognised policy)');
   } else if ('inbound' in profile) ignored.push('inbound');
 
+  if (Array.isArray(profile.portfolio)) {
+    const known = ['name', 'website', 'status', 'sectors', 'stage', 'country', 'year'];
+    let dropped = false;
+    for (const entry of profile.portfolio) {
+      if (!isRecord(entry)) {
+        dropped = true;
+        continue;
+      }
+      const row = emptyRow();
+      row.name = text(entry.name);
+      row.website = text(entry.website);
+      row.status = oneOf(entry.status, PORTFOLIO_STATUSES);
+      row.sectors = strings(entry.sectors).join(', ');
+      row.stage = oneOf(entry.stage, STAGES);
+      row.country = text(entry.country);
+      row.year = text(entry.year);
+      if (
+        Object.keys(entry).some((key) => !known.includes(key)) ||
+        ('status' in entry && !row.status) ||
+        ('stage' in entry && !row.stage) ||
+        ('sectors' in entry && !Array.isArray(entry.sectors))
+      ) {
+        dropped = true;
+      }
+      state.portfolio.push(row);
+    }
+    if (dropped) ignored.push('portfolio (some values)');
+  } else if ('portfolio' in profile) ignored.push('portfolio');
+
   state.lastReviewed = 'last_reviewed' in profile ? text(profile.last_reviewed) : today;
   state.extensions = isRecord(profile.extensions) ? profile.extensions : null;
 
@@ -381,6 +454,7 @@ export function fieldForPointer(pointer: string): string | undefined {
     [/^\/inbound\/apply_url$/, 'applyUrl'],
     [/^\/inbound\/notes$/, 'inboundNotes'],
     [/^\/inbound(\/policy)?$/, 'inboundPolicy'],
+    [/^\/portfolio(\/|$)/, 'portfolio'],
     [/^\/last_reviewed$/, 'lastReviewed'],
   ];
   return table.find(([pattern]) => pattern.test(pointer))?.[1];

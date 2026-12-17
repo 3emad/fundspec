@@ -24,3 +24,13 @@ export function daysBetween(from: string, to: string): number | undefined {
   if (a === undefined || b === undefined) return undefined;
   return Math.round((b - a) / DAY_MS);
 }
+
+/**
+ * The latest calendar year that is not in the future, allowing one day of
+ * tolerance for time zones: on 31 December the next year is already accepted.
+ */
+export function currentYear(today: string): number | undefined {
+  const parsed = parseDate(today);
+  if (parsed === undefined) return undefined;
+  return new Date(parsed + DAY_MS).getUTCFullYear();
+}

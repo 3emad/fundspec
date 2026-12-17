@@ -21,7 +21,7 @@ describe('the find-investors skill', () => {
   });
 
   it('covers every criterion a profile can state', () => {
-    const members = ['status', 'stages', 'sectors', 'geography', 'business_models', 'deal_types', 'check', 'revenue', 'ebitda', 'exclusions', 'last_reviewed', 'inbound'];
+    const members = ['status', 'stages', 'sectors', 'geography', 'business_models', 'deal_types', 'check', 'revenue', 'ebitda', 'exclusions', 'last_reviewed', 'inbound', 'portfolio'];
     for (const member of members) {
       expect(Object.keys(schema.properties)).toContain(member);
       expect(body, member).toContain(`\`${member}\``);

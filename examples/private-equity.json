@@ -47,5 +47,39 @@
     "apply_url": "https://ironbridge.example/owners",
     "notes": "Owners and their advisers can write to us directly. Tell us your earnings and what you want from a sale."
   },
+  "portfolio": [
+    {
+      "name": "Northgate Example Fasteners",
+      "website": "https://northgate.example",
+      "status": "active",
+      "sectors": [
+        "industrial"
+      ],
+      "stage": "established",
+      "country": "US",
+      "year": 2022
+    },
+    {
+      "name": "Carrow Example Freight",
+      "website": "https://carrow.example",
+      "status": "active",
+      "sectors": [
+        "logistics"
+      ],
+      "stage": "established",
+      "country": "CA",
+      "year": 2024
+    },
+    {
+      "name": "Pellham Example Payroll Services",
+      "status": "past",
+      "sectors": [
+        "business-services"
+      ],
+      "stage": "established",
+      "country": "US",
+      "year": 2017
+    }
+  ],
   "last_reviewed": "2026-12-10"
 }

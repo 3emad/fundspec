@@ -226,6 +226,63 @@
         }
       }
     },
+    "portfolio": {
+      "description": "Companies the investor says it has invested in, as a record of what it has backed. It is not a criterion and may be a selection. A non-empty list. Omit if not stated.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The name the company is known by.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "website": {
+            "description": "The company's HTTPS website.",
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          },
+          "status": {
+            "description": "active: the investor holds a stake in the company today. past: the investor no longer does, whatever the reason.",
+            "enum": ["active", "past"]
+          },
+          "sectors": {
+            "description": "Sectors the company is in, as lowercase slugs.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "maxLength": 50
+            }
+          },
+          "stage": {
+            "description": "The company's stage when the investor first invested in it.",
+            "enum": ["pre-seed", "seed", "series-a", "series-b", "series-c", "growth", "established"]
+          },
+          "country": {
+            "description": "ISO 3166-1 alpha-2 code of the country the company is headquartered in.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "year": {
+            "description": "The calendar year the investor first invested in the company.",
+            "type": "integer",
+            "minimum": 1900,
+            "maximum": 2100
+          }
+        }
+      }
+    },
     "last_reviewed": {
       "description": "The date the investor last confirmed this profile is accurate, as an ISO 8601 calendar date (YYYY-MM-DD).",
       "type": "string",

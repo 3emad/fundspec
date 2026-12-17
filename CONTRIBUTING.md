@@ -61,7 +61,12 @@ Where things are:
 - **Examples are fictional.** Use made-up names and the reserved domains from
   RFC 2606 (`.example`, `example.com`). Do not add a real investor's profile,
   and do not describe a real investor's criteria.
-- **No adopter lists.** The project does not list who publishes a profile.
+- **Adopters need a live profile.** The README lists investors who publish a
+  profile. Add a row only for a profile that is served over HTTPS from the
+  domain in its own `website` member and passes the validator with no errors,
+  and put the date you checked it in the row. Do not list an investor who
+  intends to publish, and do not describe a listed investor as verified or
+  endorsed.
 - **No overclaiming.** Do not describe FundSpec as registered, endorsed,
   supported by a product or verified unless that is true and you can cite it.
 - **No score.** The matcher reports match, conflict or confirm with evidence.

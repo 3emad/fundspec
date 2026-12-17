@@ -101,6 +101,12 @@ repository does not publish releases yet.
 - `/llms.txt` follows the structure of the llms.txt proposal and links to
   Markdown and JSON, not HTML.
 
+### Repository
+
+- The README lists investors who publish a profile. A row needs a profile that
+  is live on the investor's own domain and passes the validator, and carries
+  the date it was checked. The list is kept by hand and is not a registry.
+
 ### Licensing
 
 - The specification, schema and examples (`spec/`, `examples/`) are released
